@@ -117,8 +117,8 @@
                             </button>
                             <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0" style="width:320px;max-width:90vw;">
                                 <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center bg-light rounded-top-4">
-                                    <span class="small fw-bold"><i class="bi bi-bell-fill me-1 admin-brand-accent"></i>Reservas recientes</span>
-                                    <span id="notif-pending-lbl" class="badge bg-warning text-dark">0 pendientes</span>
+                                    <span class="small fw-bold"><i class="bi bi-bell-fill me-1 admin-brand-accent"></i>Nuevas reservas</span>
+                                    <button id="notif-clear-btn" type="button" class="btn btn-link btn-sm p-0 small text-decoration-none text-muted">Limpiar vistas</button>
                                 </div>
                                 <div id="notif-list" class="list-group list-group-flush" style="max-height:320px;overflow-y:auto;">
                                     <div class="p-3 text-center small text-muted">Cargando notificaciones...</div>
@@ -211,13 +211,67 @@
     {
         <script>
           (() => {
-            // 1. Campanita de notificaciones en vivo (cada 15s)
+            // 1. Campanita de notificaciones en vivo: muestra SOLO reservas nuevas no vistas y se limpia al verlas
+            const bellBtn = document.getElementById("notif-bell-btn");
+            const clearBtn = document.getElementById("notif-clear-btn");
             const badge = document.getElementById("notif-badge");
-            const pendingLbl = document.getElementById("notif-pending-lbl");
             const listEl = document.getElementById("notif-list");
             const toast = document.getElementById("notif-toast");
             const toastBody = document.getElementById("notif-toast-body");
-            let ultimoIdVisto = null;
+            const SEEN_KEY = "tours_notif_seen_id";
+            let ultimoIdServidor = 0;
+            let ultimoToastId = null;
+
+            const getSeenId = () => parseInt(localStorage.getItem(SEEN_KEY) || "0", 10) || 0;
+            const markSeen = (id) => {
+              if (id > getSeenId()) localStorage.setItem(SEEN_KEY, String(id));
+              if (badge) { badge.textContent = "0"; badge.classList.add("d-none"); }
+            };
+
+            const renderNuevas = (recientes) => {
+              const seenId = getSeenId();
+              const nuevas = (recientes || []).filter((x) => x.id > seenId);
+
+              if (badge) {
+                badge.textContent = String(nuevas.length);
+                badge.classList.toggle("d-none", nuevas.length === 0);
+              }
+              if (listEl) {
+                if (nuevas.length === 0) {
+                  listEl.innerHTML = '<div class="p-3 text-center small text-muted"><i class="bi bi-check2-circle text-success d-block fs-4 mb-1"></i>Todo al día. Sin reservas nuevas.</div>';
+                } else {
+                  listEl.innerHTML = nuevas.map((x) => {
+                    const est = x.estado === 1 ? '<span class="badge bg-success">Confirmada</span>'
+                              : x.estado === 2 ? '<span class="badge bg-danger">Cancelada</span>'
+                              : '<span class="badge bg-warning text-dark">Nueva</span>';
+                    return `<a href="/Admin/Reservas?fecha=${x.fecha}" data-notif-id="${x.id}" class="list-group-item list-group-item-action py-2 px-3">
+                      <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold small text-truncate" style="max-width:190px">${x.tourTitulo}</span>
+                        ${est}
+                      </div>
+                      <div class="small text-muted">${x.nombreCliente} · ${x.fecha} ${x.horaSalida}</div>
+                    </a>`;
+                  }).join("");
+                }
+              }
+              return nuevas;
+            };
+
+            // Al abrir la campanita, se muestran las nuevas y al cerrarla (o hacer clic) quedan marcadas como vistas
+            bellBtn?.addEventListener("hidden.bs.dropdown", () => {
+              if (ultimoIdServidor > 0) {
+                markSeen(ultimoIdServidor);
+                renderNuevas([]);
+              }
+            });
+            clearBtn?.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (ultimoIdServidor > 0) markSeen(ultimoIdServidor);
+              renderNuevas([]);
+            });
+            listEl?.addEventListener("click", () => {
+              if (ultimoIdServidor > 0) markSeen(ultimoIdServidor);
+            });
 
             const cargarNotif = async () => {
               try {
@@ -225,42 +279,20 @@
                 if (r.status === 401) { window.location.href = "/Account/Login?motivo=inactividad"; return; }
                 if (!r.ok) return;
                 const d = await r.json();
+                ultimoIdServidor = d.ultimoId ?? 0;
 
-                if (badge) {
-                  badge.textContent = String(d.pendientes || 0);
-                  badge.classList.toggle("d-none", !d.pendientes);
-                }
-                if (pendingLbl) pendingLbl.textContent = `${d.pendientes || 0} pendiente(s)`;
+                // Primera vez en el navegador: si nunca ha visto nada, solo muestra lo más reciente pendiente o inicializa limpio
+                const nuevas = renderNuevas(d.recientes);
 
-                if (listEl) {
-                  if (!d.recientes || d.recientes.length === 0) {
-                    listEl.innerHTML = '<div class="p-3 text-center small text-muted">Sin reservas todavía.</div>';
-                  } else {
-                    listEl.innerHTML = d.recientes.map((x) => {
-                      const est = x.estado === 1 ? '<span class="badge bg-success">Confirmada</span>'
-                                : x.estado === 2 ? '<span class="badge bg-danger">Cancelada</span>'
-                                : '<span class="badge bg-warning text-dark">Pendiente</span>';
-                      return `<a href="/Admin/Reservas?fecha=${x.fecha}" class="list-group-item list-group-item-action py-2 px-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                          <span class="fw-bold small text-truncate" style="max-width:190px">${x.tourTitulo}</span>
-                          ${est}
-                        </div>
-                        <div class="small text-muted">${x.nombreCliente} · ${x.fecha} ${x.horaSalida}</div>
-                      </a>`;
-                    }).join("");
-                  }
-                }
-
-                // Alerta en vivo si entra una nueva reserva mientras está abierto el panel
-                if (ultimoIdVisto !== null && d.ultimoId > ultimoIdVisto && d.recientes?.length) {
-                  const n = d.recientes[0];
+                if (ultimoToastId !== null && ultimoIdServidor > ultimoToastId && nuevas.length > 0) {
+                  const n = nuevas[0];
                   if (toast && toastBody) {
                     toastBody.textContent = `${n.codigoReserva} · ${n.tourTitulo} (${n.nombreCliente})`;
                     toast.classList.remove("d-none");
                     setTimeout(() => toast.classList.add("d-none"), 8000);
                   }
                 }
-                ultimoIdVisto = d.ultimoId ?? 0;
+                ultimoToastId = ultimoIdServidor;
               } catch { }
             };
             cargarNotif();
