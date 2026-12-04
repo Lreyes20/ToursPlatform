@@ -1,0 +1,16 @@
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+*.cache
+
+# Local runtime keys, uploads & temporary DBs (never commit secrets or runtime files)
+**/App_Data/
+ToursPlatform.API/wwwroot/uploads/
+
+# OS / IDE files
+.DS_Store
+.vscode/
+.idea/
+*.log

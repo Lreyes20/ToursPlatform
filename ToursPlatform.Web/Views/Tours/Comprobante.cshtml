@@ -1,0 +1,179 @@
+@model ReservaConfirmacionVm
+@{
+    Layout = null;
+    var cfg = ViewBag.Config as ConfiguracionVm ?? new ConfiguracionVm();
+    var esEn = (ViewBag.Idioma as string) == "en";
+    var correo = (ViewBag.Correo as string) ?? "";
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var qrTarget = Uri.EscapeDataString($"{baseUrl}/mi-reserva?codigo={Model.CodigoReserva}&correo={correo}");
+    var estadoTxt = Model.Estado == 1 ? (esEn ? "CONFIRMED" : "CONFIRMADA") : Model.Estado == 2 ? (esEn ? "CANCELED" : "CANCELADA") : (esEn ? "PENDING" : "PENDIENTE");
+    var estadoBg = Model.Estado == 1 ? "#16a34a" : Model.Estado == 2 ? "#dc2626" : "#d97706";
+}
+<!DOCTYPE html>
+<html lang="@(esEn ? "en" : "es")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(esEn ? "Booking Voucher" : "Comprobante de Reserva") — @Model.CodigoReserva</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: #e2e8f0;
+            color: #0f172a;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .actions {
+            width: 100%; max-width: 720px; display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px;
+        }
+        .btn {
+            border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; font-size: 14px;
+            cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-print { background: @cfg.ColorPrimario; color: #fff; }
+        .btn-back { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+
+        .voucher {
+            width: 100%; max-width: 720px; background: #fff; border-radius: 20px;
+            overflow: hidden; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+        }
+        .voucher-header {
+            background: linear-gradient(135deg, @cfg.ColorPrimario, @cfg.ColorSecundario);
+            color: #fff; padding: 22px 28px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand img { height: 42px; max-width: 150px; object-fit: contain; background: #fff; padding: 4px 8px; border-radius: 8px; }
+        .brand-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; }
+        .status-pill {
+            background: @estadoBg; color: #fff; font-size: 12px; font-weight: 800;
+            padding: 6px 14px; border-radius: 999px; letter-spacing: 0.06em;
+        }
+
+        .hero-photo {
+            width: 100%; height: 220px; object-fit: cover; display: block;
+        }
+
+        .voucher-body { padding: 24px 28px; }
+        .tour-zone { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: @cfg.ColorPrimario; margin-bottom: 4px; }
+        .tour-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 18px; }
+
+        .ticket-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 20px;
+        }
+        .field-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; font-weight: 700; margin-bottom: 3px; }
+        .field-val { font-size: 15px; font-weight: 700; color: #0f172a; }
+
+        .perforation {
+            border-top: 2px dashed #cbd5e1; margin: 20px 0; position: relative;
+        }
+        .voucher-bottom {
+            display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .code-label { font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+        .code-big { font-family: monospace; font-size: 26px; font-weight: 800; letter-spacing: 0.08em; color: @cfg.ColorSecundario; }
+        .total-big { font-size: 22px; font-weight: 800; color: @cfg.ColorPrimario; margin-top: 6px; }
+        .qr-box { text-align: center; }
+        .qr-box img { width: 104px; height: 104px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px; background: #fff; }
+        .qr-box small { display: block; font-size: 10px; color: #64748b; margin-top: 4px; }
+
+        .voucher-footer {
+            background: #f1f5f9; padding: 14px 28px; font-size: 12px; color: #475569;
+            display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+        }
+
+        @@media print {
+            body { background: #fff; padding: 0; }
+            .actions { display: none !important; }
+            .voucher { box-shadow: none; border: 1px solid #cbd5e1; max-width: 100%; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="actions">
+        <a href="javascript:window.close()" class="btn btn-back" onclick="if(history.length>1){history.back();return false;}">← @(esEn ? "Back" : "Volver")</a>
+        <button type="button" class="btn btn-print" onclick="window.print()">🖨️ @(esEn ? "Print / Save PDF" : "Imprimir / Guardar PDF")</button>
+    </div>
+
+    <div class="voucher">
+        <div class="voucher-header">
+            <div class="brand">
+                @if (!string.IsNullOrWhiteSpace(cfg.LogoUrl))
+                {
+                    <img src="@Api.MediaUrl(cfg.LogoUrl)" alt="@cfg.NombreAgencia" />
+                }
+                <div>
+                    <div class="brand-name">@cfg.NombreAgencia</div>
+                    <div style="font-size:12px;opacity:.85">@(esEn ? "Official Tour Boarding Pass" : "Comprobante Oficial de Reserva")</div>
+                </div>
+            </div>
+            <span class="status-pill">@estadoTxt</span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.TourImagenUrl))
+        {
+            <img src="@Api.MediaUrl(Model.TourImagenUrl)" alt="@Model.TourTitulo" class="hero-photo" />
+        }
+
+        <div class="voucher-body">
+            @if (!string.IsNullOrWhiteSpace(Model.TourZona))
+            {
+                <div class="tour-zone">@Model.TourZona · Costa Rica</div>
+            }
+            <div class="tour-title">@Model.TourTitulo</div>
+
+            <div class="ticket-grid">
+                <div>
+                    <div class="field-label">@(esEn ? "Tour Date" : "Fecha del Tour")</div>
+                    <div class="field-val">@Model.FechaTour.ToString("yyyy-MM-dd")</div>
+                </div>
+                <div>
+                    <div class="field-label">@(esEn ? "Departure Time" : "Hora de Salida")</div>
+                    <div class="field-val">@Model.HoraSalida</div>
+                </div>
+                <div>
+                    <div class="field-label">@(esEn ? "Lead Traveler" : "Titular de Reserva")</div>
+                    <div class="field-val">@(Model.NombreCliente ?? correo)</div>
+                </div>
+                <div>
+                    <div class="field-label">@(esEn ? "Travelers" : "Pasajeros")</div>
+                    <div class="field-val">@Model.Adultos @(esEn ? "Adult(s)" : "Adulto(s)")@(Model.Ninos > 0 ? $" · {Model.Ninos} {(esEn ? "Child(ren)" : "Niño(s)")}" : "")</div>
+                </div>
+                <div>
+                    <div class="field-label">@(esEn ? "Contact Phone" : "Teléfono")</div>
+                    <div class="field-val">@(Model.Telefono ?? "—")</div>
+                </div>
+                <div>
+                    <div class="field-label">@(esEn ? "Email" : "Correo")</div>
+                    <div class="field-val" style="word-break:break-all;font-size:13px">@correo</div>
+                </div>
+            </div>
+
+            <div class="perforation"></div>
+
+            <div class="voucher-bottom">
+                <div>
+                    <div class="code-label">@(esEn ? "Booking Code" : "Código de Reserva")</div>
+                    <div class="code-big">@Model.CodigoReserva</div>
+                    <div class="total-big">Total: $@Model.Total.ToString("N2") @Model.Moneda</div>
+                </div>
+                <div class="qr-box">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=@qrTarget" alt="QR @Model.CodigoReserva" />
+                    <small>@(esEn ? "Show to your guide" : "Mostrar al guía")</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="voucher-footer">
+            <span>@(cfg.Direccion ?? "Costa Rica")</span>
+            <span>@cfg.Correo @if (!string.IsNullOrWhiteSpace(cfg.WhatsApp)) { <span>· WhatsApp: @cfg.WhatsApp</span> }</span>
+        </div>
+    </div>
+</body>
+</html>

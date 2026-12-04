@@ -1,0 +1,82 @@
+@model List<TourListVm>
+@{
+    var esEn = (ViewBag.Idioma as string) == "en";
+    var prefix = esEn ? "/en" : "";
+}
+<section class="py-5" style="background: linear-gradient(135deg, var(--color-secundario), var(--color-primario)); color:#fff;">
+    <div class="container">
+        <h1 class="fw-bold mb-2">@(esEn ? "Explore Our Tours & Experiences" : "Explora Nuestros Tours y Experiencias")</h1>
+        <p class="text-white-50 mb-4">@(esEn ? "Handpicked guided excursions with instant confirmation and route info." : "Excursiones guiadas con confirmación inmediata e información completa de ruta.")</p>
+        <form method="get" class="hero-search d-flex flex-column flex-sm-row gap-2">
+            <input name="q" value="@ViewBag.Q" class="form-control" placeholder="@(esEn ? "Search by destination, wildlife, beach..." : "Buscar por destino, fauna, playa, volcán...")" />
+            <button type="submit" class="btn btn-brand px-4">@(esEn ? "Search" : "Buscar")</button>
+        </form>
+    </div>
+</section>
+
+<section class="container pt-4 pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex flex-wrap gap-2">
+            @{
+                (string Val, string Es, string En)[] cats = [
+                    ("", "Todos", "All"),
+                    ("Aventura", "Aventura", "Adventure"),
+                    ("Naturaleza", "Naturaleza", "Nature"),
+                    ("Playa", "Playa", "Beach")
+                ];
+                var catActual = (ViewBag.Categoria as string) ?? "";
+            }
+            @foreach (var c in cats)
+            {
+                var active = string.Equals(catActual, c.Val, StringComparison.OrdinalIgnoreCase);
+                <a href="@prefix/tours?categoria=@Uri.EscapeDataString(c.Val)&orden=@ViewBag.Orden&q=@ViewBag.Q"
+                   class="btn btn-sm rounded-pill px-3 @(active ? "btn-brand" : "btn-outline-secondary")">@(esEn ? c.En : c.Es)</a>
+            }
+        </div>
+        <form method="get" class="d-flex align-items-center gap-2">
+            <input type="hidden" name="categoria" value="@ViewBag.Categoria" />
+            <input type="hidden" name="q" value="@ViewBag.Q" />
+            <select name="orden" class="form-select form-select-sm" style="min-height:36px;width:auto" onchange="this.form.submit()">
+                <option value="" selected="@(string.IsNullOrEmpty(ViewBag.Orden as string))">@(esEn ? "Featured" : "Destacados")</option>
+                <option value="precio_asc" selected="@((ViewBag.Orden as string) == "precio_asc")">@(esEn ? "Price: Low to High" : "Precio: menor a mayor")</option>
+                <option value="precio_desc" selected="@((ViewBag.Orden as string) == "precio_desc")">@(esEn ? "Price: High to Low" : "Precio: mayor a menor")</option>
+                <option value="duracion" selected="@((ViewBag.Orden as string) == "duracion")">@(esEn ? "Shortest duration" : "Menor duración")</option>
+            </select>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var t in Model)
+        {
+            var horas = Math.Round(t.DuracionMinutos / 60.0, 1);
+            <div class="col-12 col-md-6 col-lg-4">
+                <article class="tour-card h-100 d-flex flex-column">
+                    <a href="@prefix/tours/@t.Slug" class="tour-card-media d-block text-decoration-none">
+                        @if (!string.IsNullOrWhiteSpace(t.ImagenPrincipalUrl))
+                        {
+                            <img src="@Api.MediaUrl(t.ImagenPrincipalUrl)" alt="@t.Titulo" loading="lazy" />
+                        }
+                        <span class="tour-pill">@t.Categoria</span>
+                        <span class="tour-duration"><i class="bi bi-clock me-1"></i>@horas h</span>
+                    </a>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span><i class="bi bi-geo-alt-fill me-1" style="color:var(--color-primario)"></i>@t.Zona</span>
+                            <span class="fw-semibold text-dark"><i class="bi bi-star-fill text-warning me-1"></i>4.9</span>
+                        </div>
+                        <h2 class="h5 fw-bold mb-2"><a href="@prefix/tours/@t.Slug" class="text-decoration-none text-dark">@t.Titulo</a></h2>
+                        <p class="small text-muted flex-grow-1">@t.Resumen</p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="fw-bold fs-5" style="color: var(--color-primario)">$@t.PrecioAdulto.ToString("N0") <small class="fs-6 fw-normal text-muted">@t.Moneda</small></span>
+                            <a href="@prefix/tours/@t.Slug" class="btn btn-brand btn-sm px-3">@(esEn ? "View Details" : "Ver detalle")</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+        @if (!Model.Any())
+        {
+            <div class="col-12"><div class="alert alert-info">@(esEn ? "No tours matched your search." : "No se encontraron tours con esa búsqueda.")</div></div>
+        }
+    </div>
+</section>

@@ -1,0 +1,26 @@
+# SQL Server 2022 para desarrollo local.
+# Uso:  export MSSQL_SA_PASSWORD='Una-Clave-Fuerte-123!'  &&  docker compose up -d
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: toursplatform-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD}"
+    ports:
+      - "127.0.0.1:14333:1433"  # puerto dedicado en localhost (evita conflicto con otros SQL Server en 1433)
+    volumes:
+      - toursplatform-sqldata:/var/opt/mssql
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: toursplatform-mailpit
+    ports:
+      - "127.0.0.1:1025:1025"   # SMTP local de pruebas
+      - "127.0.0.1:8025:8025"   # Bandeja web visual: http://localhost:8025
+    restart: unless-stopped
+
+volumes:
+  toursplatform-sqldata:

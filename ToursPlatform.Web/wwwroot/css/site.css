@@ -1,0 +1,353 @@
+:root {
+  --radius-card: 1.15rem;
+  --radius-pill: 999px;
+  --shadow-soft: 0 10px 30px -10px rgba(15, 23, 42, 0.10);
+  --shadow-hover: 0 22px 45px -15px rgba(15, 23, 42, 0.22);
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--color-fondo, #f8fafc);
+  color: var(--color-texto, #0f172a);
+  -webkit-font-smoothing: antialiased;
+}
+
+img, video, iframe, svg {
+  max-width: 100%;
+}
+
+main, section, article, aside {
+  max-width: 100%;
+}
+
+h1, h2, h3, h4, .navbar-brand {
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Inter', sans-serif);
+  letter-spacing: -0.02em;
+}
+
+/* Navbar moderna con efecto glass */
+.navbar-glass {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.navbar-glass .nav-link {
+  font-weight: 500;
+  color: #334155;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.6rem;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.navbar-glass .nav-link:hover {
+  color: var(--color-primario, #0e7c66);
+  background-color: rgba(14, 124, 102, 0.08);
+}
+
+/* Selector de idioma tipo píldora */
+.lang-switch {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.lang-switch a {
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+  color: #475569;
+  transition: all 0.2s ease;
+}
+
+.lang-switch a.active {
+  background-color: var(--color-primario, #0e7c66);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Hero fotográfico full-bleed */
+.hero-modern {
+  position: relative;
+  min-height: 78vh;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(125deg, rgba(10, 34, 29, 0.78) 0%, rgba(14, 124, 102, 0.45) 55%, rgba(15, 23, 42, 0.72) 100%),
+              url('https://images.unsplash.com/photo-1518182170546-07661fd94144?auto=format&fit=crop&w=1920&q=85') center/cover no-repeat;
+  color: #fff;
+}
+
+.hero-video-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.hero-video-bg iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 120vw;
+  height: 120vh;
+  min-width: 177.77vh;
+  min-height: 56.25vw;
+  transform: translate(-50%, -50%);
+  border: 0;
+  pointer-events: none;
+}
+
+.hero-video-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(125deg, rgba(10, 34, 29, 0.72) 0%, rgba(14, 124, 102, 0.35) 55%, rgba(15, 23, 42, 0.68) 100%);
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.hero-title {
+  font-size: clamp(1.7rem, 6vw, 3.85rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+  overflow-wrap: break-word;
+}
+
+/* Buscador glassmorphic en el hero */
+.hero-search {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-radius: 1rem;
+  padding: 0.55rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  max-width: 680px;
+}
+
+.hero-search .form-control {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1rem;
+}
+
+/* Botones de marca */
+.btn-brand {
+  background-color: var(--color-primario, #0e7c66);
+  border-color: var(--color-primario, #0e7c66);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 0.75rem;
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-brand:hover {
+  filter: brightness(0.92);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(14, 124, 102, 0.28);
+}
+
+.btn-acento {
+  background-color: var(--color-acento, #f2a541);
+  border-color: var(--color-acento, #f2a541);
+  color: #0f172a;
+  font-weight: 700;
+  border-radius: 0.75rem;
+}
+
+.btn-acento:hover { filter: brightness(0.95); color: #0f172a; }
+
+.btn, .form-control, .form-select { min-height: 44px; }
+.btn-sm { min-height: 36px; border-radius: 0.6rem; }
+
+/* Tarjetas modernas de tours */
+.tour-card {
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.28s cubic-bezier(.22,1,.36,1), box-shadow 0.28s ease;
+}
+
+.tour-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-hover);
+}
+
+.tour-card-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.tour-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s ease;
+}
+
+.tour-card:hover .tour-card-media img {
+  transform: scale(1.07);
+}
+
+.tour-pill {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.85rem;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-pill);
+}
+
+.tour-duration {
+  position: absolute;
+  bottom: 0.85rem;
+  right: 0.85rem;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+}
+
+/* Cajas de características (SIN height:100% global para no estirar bloques apilados) */
+.feature-card {
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-soft);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.feature-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  background: rgba(14, 124, 102, 0.12);
+  color: var(--color-primario, #0e7c66);
+  margin-bottom: 1rem;
+}
+
+/* CTA Banner */
+.cta-banner {
+  background: linear-gradient(135deg, var(--color-secundario, #14453d), var(--color-primario, #0e7c66));
+  border-radius: 1.5rem;
+  color: #fff;
+}
+
+/* Botón flotante de WhatsApp */
+.whatsapp-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1040;
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  color: #fff;
+  text-decoration: none;
+  padding: 0.75rem 1.2rem;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: 0 12px 28px rgba(37, 211, 102, 0.4);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: transform 0.2s ease;
+}
+
+.whatsapp-fab:hover { color: #fff; transform: translateY(-2px) scale(1.02); }
+
+/* Calendario interactivo de disponibilidad (estilo Cal.com) */
+.booking-cal { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.9rem; padding: 0.85rem; }
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-weekdays span { font-size: 0.7rem; font-weight: 700; color: #64748b; padding-bottom: 4px; }
+.cal-day {
+  border: 1px solid transparent; background: #fff; border-radius: 0.55rem; padding: 0.42rem 0;
+  font-size: 0.82rem; font-weight: 600; cursor: pointer; position: relative; transition: all 0.15s;
+}
+.cal-day:hover:not(:disabled) { border-color: var(--color-primario, #0e7c66); background: rgba(14,124,102,0.08); }
+.cal-day.selected { background: var(--color-primario, #0e7c66) !important; color: #fff !important; }
+.cal-day:disabled { background: transparent; color: #cbd5e1; cursor: not-allowed; text-decoration: line-through; }
+.cal-dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; margin: 2px auto 0; }
+.cal-day.selected .cal-dot { background: #fff; }
+.slot-btn {
+  border: 1px solid #cbd5e1; background: #fff; border-radius: 0.65rem; padding: 0.5rem 0.75rem;
+  font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s; text-align: left;
+}
+.slot-btn:hover:not(:disabled) { border-color: var(--color-primario, #0e7c66); }
+.slot-btn.active { background: var(--color-primario, #0e7c66); border-color: var(--color-primario, #0e7c66); color: #fff; }
+.slot-btn.active small { color: rgba(255,255,255,0.85) !important; }
+
+/* Botones de redes sociales, Google Maps y Waze */
+.social-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  min-width: 38px; height: 38px; padding: 0 0.65rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); color: #fff; text-decoration: none;
+  font-size: 0.9rem; font-weight: 600; transition: all 0.2s ease;
+}
+.social-icon-btn:hover { background: #fff; color: #0f172a; transform: translateY(-2px); }
+.social-waze-btn { background: rgba(51, 204, 255, 0.22); }
+.social-waze-btn:hover { background: #33ccff; color: #0f172a; }
+.social-map-btn { background: rgba(234, 67, 53, 0.24); }
+.social-map-btn:hover { background: #ea4335; color: #fff; }
+
+/* Fachada ligera de videos */
+.video-facade { position: relative; cursor: pointer; background: #000; }
+.video-facade-play {
+  position: absolute; inset: 0; margin: auto; width: 68px; height: 68px;
+  border-radius: 50%; border: none; background: rgba(15, 23, 42, 0.78);
+  color: #fff; font-size: 1.6rem; transition: transform 0.2s ease, background 0.2s ease;
+}
+/* Responsividad móvil completa (320px+, Samsung Galaxy A55 360px, iPhone, Tablets) */
+@media (max-width: 575.98px) {
+  .hero-modern { min-height: 58vh; }
+  .hero-badge { font-size: 0.78rem; padding: 0.35rem 0.75rem; max-width: 100%; }
+  .feature-card { padding: 1rem; border-radius: 0.95rem; }
+  .btn { white-space: normal; word-break: break-word; max-width: 100%; line-height: 1.3; }
+  .booking-cal { padding: 0.65rem; }
+  .cal-weekdays, .cal-grid { gap: 2px; }
+  .cal-day { font-size: 0.75rem; padding: 0.35rem 0; }
+  .slot-btn { padding: 0.45rem 0.55rem; font-size: 0.8rem; }
+  .whatsapp-fab { right: 0.75rem; bottom: 0.75rem; padding: 0.6rem 0.95rem; font-size: 0.82rem; }
+  .cta-banner { border-radius: 1rem; }
+}

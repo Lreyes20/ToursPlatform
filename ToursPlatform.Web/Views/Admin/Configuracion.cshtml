@@ -1,0 +1,290 @@
+@model ConfiguracionVm
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Sitio Web y Marca Blanca";
+    string[] fuentes = ["Plus Jakarta Sans", "Playfair Display", "Montserrat", "Poppins"];
+}
+
+<!-- Vista previa en vivo de la marca de la agencia -->
+<div id="brand-live-preview" class="rounded-4 p-4 mb-4 text-white shadow-sm"
+     style="background: linear-gradient(135deg, @Model.ColorPrimario, @Model.ColorSecundario);">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            @if (!string.IsNullOrWhiteSpace(Model.LogoUrl))
+            {
+                <img src="@Api.MediaUrl(Model.LogoUrl)" alt="Logo" class="bg-white rounded-3 p-1 object-fit-contain" style="height:48px;max-width:160px;" />
+            }
+            <div>
+                <div class="small text-white-50 text-uppercase">Vista previa en vivo</div>
+                <div id="prev-name" class="fs-4 fw-bold">@Model.NombreAgencia</div>
+                <div id="prev-slogan" class="small text-white-50">@Model.EsloganEs</div>
+            </div>
+        </div>
+        <span id="prev-cta" class="btn fw-bold px-4" style="background:@Model.ColorAcento;color:#0f172a;border-radius:0.75rem;">
+            Reservar Tour
+        </span>
+    </div>
+</div>
+
+<form asp-action="Configuracion" method="post" enctype="multipart/form-data" class="d-grid gap-4">
+    <div class="kpi-card">
+        <h2 class="h6 fw-bold text-uppercase text-muted mb-3">1. Identidad, Logo y Contacto</h2>
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label small fw-semibold">Nombre de la Agencia *</label><input asp-for="NombreAgencia" class="form-control" required /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Correo de contacto *</label><input asp-for="Correo" type="email" class="form-control" required /></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">Teléfono</label><input asp-for="Telefono" class="form-control" /></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">WhatsApp (+código)</label><input asp-for="WhatsApp" class="form-control" /></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">Moneda</label><input asp-for="Moneda" class="form-control" /></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold"><i class="bi bi-people me-1"></i>Guías disponibles</label><input asp-for="GuiasDisponibles" type="number" min="1" max="200" class="form-control" title="Cantidad de tours simultáneos que pueden operar al mismo tiempo" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Eslogan (ES)</label><input asp-for="EsloganEs" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Eslogan (EN)</label><input asp-for="EsloganEn" class="form-control" /></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Mensaje WhatsApp por defecto</label><input asp-for="MensajeWhatsApp" class="form-control" /></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Dirección física</label><input asp-for="Direccion" class="form-control" placeholder="Ej. 100m norte del Parque Central, La Fortuna" /></div>
+
+            <div class="col-12"><hr class="my-1" /></div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold"><i class="bi bi-image me-1"></i>Subir Logo de la Agencia (PNG/JPG/WebP)</label>
+                <input type="file" name="logoFile" accept=".jpg,.jpeg,.png,.webp" class="form-control mb-2" />
+                <input asp-for="LogoUrl" class="form-control form-control-sm" placeholder="O pega enlace del logo (déjalo vacío para mostrar texto)" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold"><i class="bi bi-app me-1"></i>Subir Favicon (ícono pestaña del navegador)</label>
+                <input type="file" name="faviconFile" accept=".jpg,.jpeg,.png,.webp" class="form-control mb-2" />
+                <input asp-for="FaviconUrl" class="form-control form-control-sm" placeholder="O pega enlace del favicon" />
+            </div>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-bold text-uppercase text-muted mb-0">2. Temas en 1 Clic, Colores y Tipografía</h2>
+            <span class="small text-muted">Elige un estilo listo o personaliza cada color</span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#059669|#064E3B|#F59E0B|#F8FAFC|#0F172A">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#059669,#F59E0B)"></span>Esmeralda Selva
+            </button>
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#0284C7|#0C4A6E|#38BDF8|#F8FAFC|#0F172A">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#0284C7,#38BDF8)"></span>Océano Pacífico Pro
+            </button>
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#2563EB|#172554|#10B981|#F8FAFC|#0F172A">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#2563EB,#10B981)"></span>Azul Royal Moderno
+            </button>
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#EA580C|#431407|#FACC15|#FAFAF9|#1C1917">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#EA580C,#FACC15)"></span>Atardecer Guanacaste
+            </button>
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#4F46E5|#1E1B4B|#F472B6|#F8FAFC|#0F172A">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#4F46E5,#F472B6)"></span>Índigo Boutique
+            </button>
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#0D9488|#134E4A|#2DD4BF|#F8FAFC|#0F172A">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#0D9488,#2DD4BF)"></span>Turquesa Río Celeste
+            </button>
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#E11D48|#4C0519|#FB923C|#FFFBFB|#0F172A">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#E11D48,#FB923C)"></span>Coral Caribeño
+            </button>
+            <button type="button" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 px-3" data-theme="#18181B|#09090B|#EAB308|#FAFAFA|#09090B">
+                <span class="rounded-circle d-inline-block" style="width:14px;height:14px;background:linear-gradient(135deg,#18181B,#EAB308)"></span>Obsidiana &amp; Oro Lujo
+            </button>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col"><label class="form-label small">Primario</label><input asp-for="ColorPrimario" type="color" class="form-control form-control-color w-100" /></div>
+            <div class="col"><label class="form-label small">Secundario</label><input asp-for="ColorSecundario" type="color" class="form-control form-control-color w-100" /></div>
+            <div class="col"><label class="form-label small">Acento</label><input asp-for="ColorAcento" type="color" class="form-control form-control-color w-100" /></div>
+            <div class="col"><label class="form-label small">Fondo</label><input asp-for="ColorFondo" type="color" class="form-control form-control-color w-100" /></div>
+            <div class="col"><label class="form-label small">Texto</label><input asp-for="ColorTexto" type="color" class="form-control form-control-color w-100" /></div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tipografía del sitio</label>
+                <select asp-for="Tipografia" class="form-select">
+                    @foreach (var f in fuentes) { <option value="@f">@f</option> }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Barra promocional superior (ES, opcional)</label>
+                <input asp-for="AnuncioEs" class="form-control" placeholder="Ej. 15% OFF reservando esta semana" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Top Promo Bar (EN, optional)</label>
+                <input asp-for="AnuncioEn" class="form-control" placeholder="e.g. 15% OFF when booking this week" />
+            </div>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold text-uppercase text-muted mb-0">3. Redes Sociales y Ubicación (Google Maps / Waze)</h2>
+            <span class="badge text-bg-light border text-muted">Si se deja vacío, el ícono no aparece en la web</span>
+        </div>
+        <div class="row g-3 mt-1">
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-instagram me-1 text-danger"></i>Instagram</label><input asp-for="InstagramUrl" type="url" class="form-control" placeholder="https://instagram.com/tuagencia" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-facebook me-1 text-primary"></i>Facebook</label><input asp-for="FacebookUrl" type="url" class="form-control" placeholder="https://facebook.com/tuagencia" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-tiktok me-1"></i>TikTok</label><input asp-for="TikTokUrl" type="url" class="form-control" placeholder="https://tiktok.com/@@tuagencia" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-youtube me-1 text-danger"></i>YouTube</label><input asp-for="YouTubeUrl" type="url" class="form-control" placeholder="https://youtube.com/@@tuagencia" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-twitter-x me-1"></i>X (Twitter)</label><input asp-for="XUrl" type="url" class="form-control" placeholder="https://x.com/tuagencia" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-star-fill me-1 text-success"></i>TripAdvisor</label><input asp-for="TripAdvisorUrl" type="url" class="form-control" placeholder="https://tripadvisor.com/..." /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-geo-alt-fill me-1 text-danger"></i>Google Maps (Ubicación)</label><input asp-for="GoogleMapsUrl" type="url" class="form-control" placeholder="https://maps.google.com/?q=..." /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-cursor-fill me-1 text-info"></i>Waze (Ubicación)</label><input asp-for="WazeUrl" type="url" class="form-control" placeholder="https://waze.com/ul?ll=..." /></div>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <h2 class="h6 fw-bold text-uppercase text-muted mb-3">4. Portada Principal (Hero) y Sobre Nosotros</h2>
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label small fw-semibold">Etiqueta superior Hero (ES)</label><input asp-for="HeroBadgeEs" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Etiqueta superior Hero (EN)</label><input asp-for="HeroBadgeEn" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Título principal Hero (ES)</label><input asp-for="HeroTituloEs" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Título principal Hero (EN)</label><input asp-for="HeroTituloEn" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-image me-1"></i>Subir foto de portada Hero</label><input type="file" name="heroFile" accept=".jpg,.jpeg,.png,.webp" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-link-45deg me-1"></i>O URL foto portada Hero</label><input asp-for="HeroImagenUrl" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-camera-video me-1"></i>Subir video Hero (MP4/WebM, máx. 100 MB)</label><input type="file" name="heroVideoFile" accept="video/mp4,video/webm,video/quicktime" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-youtube me-1 text-danger"></i>O enlace de video Hero (vacío = usar foto)</label><input asp-for="HeroVideoUrl" class="form-control" placeholder="https://youtube.com/watch?v=... o https://.../video.mp4" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Título "Sobre Nosotros" (ES)</label><input asp-for="SobreNosotrosTituloEs" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Título "About Us" (EN)</label><input asp-for="SobreNosotrosTituloEn" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Texto "Sobre Nosotros" (ES)</label><textarea asp-for="SobreNosotrosTextoEs" class="form-control" rows="3"></textarea></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Texto "About Us" (EN)</label><textarea asp-for="SobreNosotrosTextoEn" class="form-control" rows="3"></textarea></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Meta Descripción SEO (ES)</label><input asp-for="DescripcionSeoEs" class="form-control" /></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">Meta Description SEO (EN)</label><input asp-for="DescripcionSeoEn" class="form-control" /></div>
+        </div>
+    </div>
+
+    <div class="kpi-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h6 fw-bold text-uppercase text-muted mb-0">5. Conectar tu Correo Electrónico</h2>
+                <small class="text-muted">Solo escribe tu correo y tu clave de aplicación; el sistema detecta la configuración automáticamente.</small>
+            </div>
+            <div class="form-check form-switch m-0">
+                <input asp-for="SmtpActivo" class="form-check-input" role="switch" />
+                <label asp-for="SmtpActivo" class="form-check-label small fw-bold">Correos automáticos activos</label>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold d-flex justify-content-between">
+                    <span>Correo de tu agencia (ej. Gmail)</span>
+                    <span id="smtp-detected-badge" class="badge bg-success bg-opacity-10 text-success d-none"></span>
+                </label>
+                <input asp-for="SmtpUsuario" type="email" class="form-control" placeholder="tuagencia@gmail.com" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Clave de aplicación (16 letras)</span>
+                    <span class="d-flex align-items-center gap-2">
+                        @if (Model.TieneSmtpPassword)
+                        {
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Conectado ✓</span>
+                        }
+                        <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" class="small text-decoration-none fw-semibold">
+                            Crear clave Gmail <i class="bi bi-box-arrow-up-right"></i>
+                        </a>
+                    </span>
+                </label>
+                <input asp-for="SmtpPassword" type="password" autocomplete="new-password" class="form-control" placeholder="@(Model.TieneSmtpPassword ? "•••••••••••• (dejar vacío para conservar)" : "Pega aquí las 16 letras de Google")" />
+            </div>
+        </div>
+
+        <div class="alert alert-light border small mb-3">
+            <i class="bi bi-magic text-success me-1"></i>
+            <strong>Sin configuración técnica:</strong> al escribir un correo <code>@("@gmail.com")</code>, <code>@("@yahoo.com")</code>, <code>@("@icloud.com")</code> o <code>@("@zoho.com")</code> se configuran solos el servidor, el puerto y el cifrado SSL (y si lo dejas vacío, se usa el correo automático de la plataforma).
+        </div>
+
+        <details class="border rounded-3 p-3 bg-light">
+            <summary class="small fw-semibold text-secondary" style="cursor:pointer;">
+                <i class="bi bi-sliders me-1"></i>¿Usas un servidor propio (Brevo, Resend o dominio corporativo)? Configurar manualmente
+            </summary>
+            <div class="pt-3">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="document.getElementById('SmtpHost').value='smtp.gmail.com';document.getElementById('SmtpPuerto').value=587;document.getElementById('SmtpUsarSsl').checked=true;">Gmail</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('SmtpHost').value='smtp-relay.brevo.com';document.getElementById('SmtpPuerto').value=587;document.getElementById('SmtpUsarSsl').checked=true;">Brevo</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('SmtpHost').value='smtp.resend.com';document.getElementById('SmtpPuerto').value=587;document.getElementById('SmtpUsarSsl').checked=true;">Resend</button>
+                    <button type="button" class="btn btn-sm btn-outline-dark" onclick="document.getElementById('SmtpHost').value='';document.getElementById('SmtpUsuario').value='';document.getElementById('SmtpPassword').value='';">Usar automático de plataforma</button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-5"><label class="form-label small fw-semibold">Servidor SMTP</label><input asp-for="SmtpHost" class="form-control" placeholder="Autodetectado" /></div>
+                    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Puerto</label><input asp-for="SmtpPuerto" type="number" min="1" max="65535" class="form-control" /></div>
+                    <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Nombre remitente</label><input asp-for="SmtpRemitenteNombre" class="form-control" placeholder="Nombre de la agencia" /></div>
+                    <div class="col-md-2 d-flex align-items-end pb-2">
+                        <div class="form-check">
+                            <input asp-for="SmtpUsarSsl" class="form-check-input" />
+                            <label asp-for="SmtpUsarSsl" class="form-check-label small fw-semibold">SSL/TLS</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </details>
+
+        <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-lg me-1"></i>Guardar toda la personalización</button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <input type="email" name="destinoPrueba" value="@(Model.Correo?.EndsWith(".local") == true ? Model.SmtpUsuario : Model.Correo)" class="form-control form-control-sm" style="width:240px" placeholder="Correo para recibir prueba..." />
+                <button type="submit" formaction="@Url.Action("ProbarSmtp", "Admin")" formmethod="post" formnovalidate class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-envelope-check me-1"></i>Enviar correo de prueba
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+  // Autodetecta servidor SMTP según el correo escrito por el usuario
+  (() => {
+    const usr = document.getElementById("SmtpUsuario");
+    const host = document.getElementById("SmtpHost");
+    const port = document.getElementById("SmtpPuerto");
+    const ssl = document.getElementById("SmtpUsarSsl");
+    const badge = document.getElementById("smtp-detected-badge");
+    if (!usr || !host) return;
+    const detect = () => {
+      const v = (usr.value || "").trim().toLowerCase();
+      let h = "", name = "";
+      if (v.endsWith("@@gmail.com") || v.endsWith("@@googlemail.com")) { h = "smtp.gmail.com"; name = "Gmail detectado ✓"; }
+      else if (v.endsWith("@@yahoo.com") || v.endsWith("@@yahoo.es")) { h = "smtp.mail.yahoo.com"; name = "Yahoo detectado ✓"; }
+      else if (v.endsWith("@@icloud.com") || v.endsWith("@@me.com")) { h = "smtp.mail.me.com"; name = "iCloud detectado ✓"; }
+      else if (v.endsWith("@@zoho.com")) { h = "smtp.zoho.com"; name = "Zoho detectado ✓"; }
+      if (h) {
+        host.value = h; if (port) port.value = 587; if (ssl) ssl.checked = true;
+        if (badge) { badge.textContent = name; badge.classList.remove("d-none"); }
+      } else if (badge) {
+        badge.classList.add("d-none");
+      }
+    };
+    usr.addEventListener("input", detect);
+    detect();
+  })();
+</script>
+
+<script>
+  (() => {
+    const p1 = document.getElementById("ColorPrimario");
+    const p2 = document.getElementById("ColorSecundario");
+    const p3 = document.getElementById("ColorAcento");
+    const p4 = document.getElementById("ColorFondo");
+    const p5 = document.getElementById("ColorTexto");
+    const nom = document.getElementById("NombreAgencia");
+    const slo = document.getElementById("EsloganEs");
+    const box = document.getElementById("brand-live-preview");
+    const cta = document.getElementById("prev-cta");
+
+    const sync = () => {
+      if (box && p1 && p2) box.style.background = `linear-gradient(135deg, ${p1.value}, ${p2.value})`;
+      if (cta && p3) cta.style.background = p3.value;
+      if (nom) document.getElementById("prev-name").textContent = nom.value || "Tu Agencia";
+      if (slo) document.getElementById("prev-slogan").textContent = slo.value || "";
+    };
+
+    [p1, p2, p3, nom, slo].forEach((el) => el?.addEventListener("input", sync));
+
+    document.querySelectorAll("[data-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [c1, c2, c3, c4, c5] = btn.getAttribute("data-theme").split("|");
+        p1.value = c1; p2.value = c2; p3.value = c3; p4.value = c4; p5.value = c5;
+        sync();
+      });
+    });
+  })();
+</script>

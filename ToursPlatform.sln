@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ToursPlatform.API", "ToursPlatform.API\ToursPlatform.API.csproj", "{6392E0AC-E2FA-495B-BB09-5C0A2D78994D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ToursPlatform.Web", "ToursPlatform.Web\ToursPlatform.Web.csproj", "{5EF6C791-9755-4EEB-B7C4-898AEF0AC24D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6392E0AC-E2FA-495B-BB09-5C0A2D78994D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6392E0AC-E2FA-495B-BB09-5C0A2D78994D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6392E0AC-E2FA-495B-BB09-5C0A2D78994D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6392E0AC-E2FA-495B-BB09-5C0A2D78994D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5EF6C791-9755-4EEB-B7C4-898AEF0AC24D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5EF6C791-9755-4EEB-B7C4-898AEF0AC24D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5EF6C791-9755-4EEB-B7C4-898AEF0AC24D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5EF6C791-9755-4EEB-B7C4-898AEF0AC24D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

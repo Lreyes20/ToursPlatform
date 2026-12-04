@@ -1,0 +1,336 @@
+@model TourDetallePageVm
+@{
+    var t = Model.Tour;
+    var esEn = t.Idioma == "en";
+    var actionReservar = esEn ? $"/en/tours/{t.Slug}/reservar" : $"/tours/{t.Slug}/reservar";
+    var horas = Math.Round(t.DuracionMinutos / 60.0, 1);
+    var pNino = t.PrecioNino ?? t.PrecioAdulto;
+}
+
+<article class="container py-4">
+    <nav class="small mb-3" aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0 flex-wrap">
+            <li class="breadcrumb-item"><a href="@(esEn ? "/en" : "/")" class="text-decoration-none">@(esEn ? "Home" : "Inicio")</a></li>
+            <li class="breadcrumb-item"><a href="@(esEn ? "/en/tours" : "/tours")" class="text-decoration-none">Tours</a></li>
+            <li class="breadcrumb-item active text-break">@t.Titulo</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-12 col-lg-8">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                <span class="badge rounded-pill px-3 py-2" style="background:var(--color-primario)">@t.Categoria</span>
+                <span class="badge rounded-pill text-bg-light border px-3 py-2"><i class="bi bi-geo-alt me-1"></i>@t.Zona</span>
+                <span class="badge rounded-pill text-bg-light border px-3 py-2"><i class="bi bi-clock me-1"></i>@horas h</span>
+                <span class="badge rounded-pill text-bg-light border px-3 py-2"><i class="bi bi-star-fill text-warning me-1"></i>4.9 (128)</span>
+            </div>
+
+            <h1 class="fw-bold mb-2">@t.Titulo</h1>
+            <p class="lead text-muted mb-4">@t.Resumen</p>
+
+            @{
+                var galeria = new List<(string Url, string Alt)>();
+                if (!string.IsNullOrWhiteSpace(t.ImagenPrincipalUrl))
+                    galeria.Add((t.ImagenPrincipalUrl, t.Titulo));
+                foreach (var f in t.Fotos)
+                {
+                    if (!string.IsNullOrWhiteSpace(f.Url) && !galeria.Any(g => string.Equals(g.Url, f.Url, StringComparison.OrdinalIgnoreCase)))
+                        galeria.Add((f.Url, string.IsNullOrWhiteSpace(f.TextoAlt) ? t.Titulo : f.TextoAlt));
+                }
+            }
+            @if (galeria.Count == 1)
+            {
+                <div class="rounded-4 overflow-hidden shadow-sm mb-4" style="max-height:460px;">
+                    <img src="@Api.MediaUrl(galeria[0].Url)" alt="@galeria[0].Alt" fetchpriority="high" class="w-100 h-100 object-fit-cover" />
+                </div>
+            }
+            else if (galeria.Count > 1)
+            {
+                <div id="tourCarousel" class="carousel slide rounded-4 overflow-hidden shadow-sm mb-4 bg-dark"
+                     data-bs-ride="carousel" data-bs-interval="4500" data-bs-touch="true" data-bs-pause="hover">
+                    <div class="carousel-indicators">
+                        @for (int i = 0; i < galeria.Count; i++)
+                        {
+                            <button type="button" data-bs-target="#tourCarousel" data-bs-slide-to="@i"
+                                    class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")"
+                                    aria-label="Foto @(i + 1)"></button>
+                        }
+                    </div>
+                    <div class="carousel-inner">
+                        @for (int i = 0; i < galeria.Count; i++)
+                        {
+                            <div class="carousel-item @(i == 0 ? "active" : "")">
+                                <div class="ratio ratio-16x9" style="max-height:460px;">
+                                    <img src="@Api.MediaUrl(galeria[i].Url)" alt="@galeria[i].Alt"
+                                         fetchpriority="@(i == 0 ? "high" : "auto")"
+                                         loading="@(i == 0 ? "eager" : "lazy")"
+                                         class="w-100 h-100 object-fit-cover" />
+                                </div>
+                                <span class="position-absolute top-0 end-0 m-3 badge rounded-pill bg-dark bg-opacity-75 px-3 py-2">
+                                    <i class="bi bi-images me-1"></i>@(i + 1) / @galeria.Count
+                                </span>
+                            </div>
+                        }
+                    </div>
+                    <button class="carousel-control-prev" type="button" data-bs-target="#tourCarousel" data-bs-slide="prev" aria-label="Anterior">
+                        <span class="carousel-control-prev-icon bg-dark bg-opacity-50 rounded-circle p-3" aria-hidden="true"></span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#tourCarousel" data-bs-slide="next" aria-label="Siguiente">
+                        <span class="carousel-control-next-icon bg-dark bg-opacity-50 rounded-circle p-3" aria-hidden="true"></span>
+                    </button>
+                </div>
+            }
+
+            <div class="feature-card mb-4">
+                <h2 class="h5 fw-bold mb-2">@(esEn ? "About this experience" : "Sobre esta experiencia")</h2>
+                <p class="mb-0 text-secondary lh-lg">@t.Descripcion</p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(t.Itinerario))
+            {
+                <div class="feature-card mb-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-signpost-split me-2" style="color:var(--color-primario)"></i>@(esEn ? "Itinerary" : "Itinerario")</h2>
+                    <ul class="list-unstyled mb-0 d-grid gap-2">
+                        @foreach (var line in t.Itinerario.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <li class="d-flex align-items-start gap-2">
+                                <i class="bi bi-check-circle-fill mt-1" style="color:var(--color-primario)"></i>
+                                <span>@line.Trim()</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(t.QueLlevar))
+            {
+                <div class="feature-card mb-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-backpack2 me-2" style="color:var(--color-primario)"></i>@(esEn ? "What to bring" : "Qué llevar")</h2>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var item in t.QueLlevar.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <span class="badge rounded-pill text-bg-light border px-3 py-2 fw-medium">@item.Trim()</span>
+                        }
+                    </div>
+                </div>
+            }
+
+            <section class="feature-card mb-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-car-front-fill me-2" style="color:var(--color-primario)"></i>@(esEn ? "Route & Road Conditions" : "Información de Ruta y Caminos")</h2>
+                <ul class="small text-secondary d-grid gap-2 mb-3">
+                    @if (!string.IsNullOrWhiteSpace(t.EstadoCaminos)) { <li><strong>@(esEn ? "Road condition" : "Estado de caminos"):</strong> @t.EstadoCaminos</li> }
+                    @if (!string.IsNullOrWhiteSpace(t.MejoresHorasSalida)) { <li><strong>@(esEn ? "Best departure time" : "Mejores horas de salida"):</strong> @t.MejoresHorasSalida</li> }
+                    @if (!string.IsNullOrWhiteSpace(t.InfoPeajes)) { <li><strong>@(esEn ? "Tolls" : "Peajes"):</strong> @t.InfoPeajes</li> }
+                    <li><strong>4x4:</strong> @(t.Recomienda4x4 ? (esEn ? "Recommended" : "Recomendado") : (esEn ? "Not required" : "No requerido"))</li>
+                </ul>
+                <div class="d-flex flex-wrap gap-2">
+                    @if (!string.IsNullOrWhiteSpace(t.GoogleMapsUrl)) { <a href="@t.GoogleMapsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark"><i class="bi bi-geo-alt me-1"></i>Google Maps</a> }
+                    @if (!string.IsNullOrWhiteSpace(t.WazeUrl)) { <a href="@t.WazeUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark"><i class="bi bi-cursor me-1"></i>Waze</a> }
+                    @if (t.Latitud.HasValue && t.Longitud.HasValue)
+                    {
+                        <button type="button" class="btn btn-sm btn-brand text-wrap" data-calc-route data-tour-id="@t.Id">
+                            <i class="bi bi-crosshair me-1"></i>@(esEn ? "Calculate distance from my location" : "Calcular distancia desde mi ubicación")
+                        </button>
+                    }
+                </div>
+                <div id="route-estimate-output" class="small fw-semibold mt-2 text-success"></div>
+            </section>
+
+            @if (t.Paradas.Any())
+            {
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold mb-3">@(esEn ? "Strategic Stops on Route" : "Paradas Estratégicas en Ruta")</h2>
+                    <div class="row g-3">
+                        @foreach (var p in t.Paradas)
+                        {
+                            <div class="col-md-6">
+                                <div class="feature-card d-flex flex-column">
+                                    <span class="badge bg-dark align-self-start mb-2">@p.Tipo</span>
+                                    <h3 class="h6 fw-bold">@p.Nombre</h3>
+                                    <p class="small text-muted mb-3 flex-grow-1">@p.Descripcion</p>
+                                    <div class="d-flex gap-2">
+                                        <a href="@p.GoogleMapsUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">Maps</a>
+                                        <a href="@p.WazeUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">Waze</a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(t.YoutubeVideoId))
+            {
+                var vRaw = t.YoutubeVideoId.Trim();
+                var esArchivoDirecto = vRaw.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)
+                    || vRaw.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+                    || vRaw.EndsWith(".webm", StringComparison.OrdinalIgnoreCase)
+                    || vRaw.EndsWith(".mov", StringComparison.OrdinalIgnoreCase);
+
+                string? ytId = null;
+                string? vimeoId = null;
+                if (!esArchivoDirecto)
+                {
+                    var mYt = System.Text.RegularExpressions.Regex.Match(vRaw, @"(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})");
+                    if (mYt.Success) ytId = mYt.Groups[1].Value;
+                    else if (System.Text.RegularExpressions.Regex.IsMatch(vRaw, @"^[A-Za-z0-9_-]{11}$")) ytId = vRaw;
+                    else
+                    {
+                        var mVim = System.Text.RegularExpressions.Regex.Match(vRaw, @"vimeo\.com/(?:video/)?(\d+)");
+                        if (mVim.Success) vimeoId = mVim.Groups[1].Value;
+                    }
+                }
+
+                <section class="feature-card mb-4">
+                    <h2 class="h5 fw-bold mb-3"><i class="bi bi-play-circle-fill me-2" style="color:var(--color-primario)"></i>@(esEn ? "Tour Video" : "Video del Tour")</h2>
+                    @if (esArchivoDirecto)
+                    {
+                        <div class="ratio ratio-16x9 rounded-4 overflow-hidden bg-dark">
+                            <video controls muted loop preload="metadata" playsinline data-autoplay-scroll class="w-100 h-100" poster="@Api.MediaUrl(t.ImagenPrincipalUrl)">
+                                <source src="@Api.MediaUrl(vRaw)" />
+                            </video>
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(ytId))
+                    {
+                        <div class="ratio ratio-16x9 rounded-4 overflow-hidden bg-dark shadow-sm"
+                             data-autoplay-iframe="youtube"
+                             data-embed="https://www.youtube-nocookie.com/embed/@ytId?enablejsapi=1&autoplay=1&mute=1&playsinline=1&rel=0">
+                            <img src="https://i.ytimg.com/vi/@ytId/hqdefault.jpg" alt="@t.Titulo" loading="lazy" class="w-100 h-100 object-fit-cover" />
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(vimeoId))
+                    {
+                        <div class="ratio ratio-16x9 rounded-4 overflow-hidden bg-dark shadow-sm"
+                             data-autoplay-iframe="vimeo"
+                             data-embed="https://player.vimeo.com/video/@vimeoId?autoplay=1&muted=1&dnt=1&api=1">
+                            <img src="@Api.MediaUrl(t.ImagenPrincipalUrl)" alt="@t.Titulo" loading="lazy" class="w-100 h-100 object-fit-cover" />
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (t.Faqs.Any())
+            {
+                <section class="mb-4">
+                    <h2 class="h5 fw-bold mb-3">@(esEn ? "Frequently Asked Questions" : "Preguntas Frecuentes")</h2>
+                    <div class="accordion" id="faqAcc">
+                        @for (int i = 0; i < t.Faqs.Count; i++)
+                        {
+                            <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
+                                <h3 class="accordion-header">
+                                    <button class="accordion-button @(i > 0 ? "collapsed" : "") fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq-@i">@t.Faqs[i].Pregunta</button>
+                                </h3>
+                                <div id="faq-@i" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#faqAcc">
+                                    <div class="accordion-body small text-secondary">@t.Faqs[i].Respuesta</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <aside id="reservar" class="col-12 col-lg-4">
+            <div class="feature-card sticky-lg-top p-3 p-md-4" style="top:88px; box-shadow: 0 20px 45px -15px rgba(15,23,42,0.14);">
+                <div class="d-flex justify-content-between align-items-baseline mb-3 pb-3 border-bottom">
+                    <div>
+                        <span class="small text-muted d-block">@(esEn ? "Adult price" : "Precio adulto")</span>
+                        <span class="fs-2 fw-bold" style="color: var(--color-primario)">$@t.PrecioAdulto.ToString("N0")</span>
+                        <span class="small text-muted">@t.Moneda</span>
+                    </div>
+                    <span class="badge text-bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">
+                        <i class="bi bi-lightning-charge-fill"></i> @(esEn ? "Instant" : "Inmediata")
+                    </span>
+                </div>
+
+                @if (Model.Confirmacion is not null)
+                {
+                    var trackUrl = $"{(esEn ? "/en/my-booking" : "/mi-reserva")}?codigo={Uri.EscapeDataString(Model.Confirmacion.CodigoReserva)}&correo={Uri.EscapeDataString(Model.Form.Correo)}";
+                    var voucherUrl = $"{(esEn ? "/en/my-booking/voucher" : "/mi-reserva/comprobante")}?codigo={Uri.EscapeDataString(Model.Confirmacion.CodigoReserva)}&correo={Uri.EscapeDataString(Model.Form.Correo)}";
+                    var cancelAction = esEn ? "/en/my-booking/cancel" : "/mi-reserva/cancelar";
+                    <div class="alert alert-success rounded-3">
+                        <h3 class="h6 fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>@(esEn ? "Booking confirmed!" : "¡Reserva registrada!")</h3>
+                        <p class="small mb-1">@(esEn ? "Booking Code" : "Código de reserva"): <strong class="fs-6">@Model.Confirmacion.CodigoReserva</strong></p>
+                        <p class="small mb-1">@(esEn ? "Date" : "Fecha"): <strong>@Model.Confirmacion.FechaTour.ToString("yyyy-MM-dd") @Model.Confirmacion.HoraSalida</strong></p>
+                        <p class="small mb-3">Total: <strong>$@Model.Confirmacion.Total.ToString("N2") @Model.Confirmacion.Moneda</strong></p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="@voucherUrl" target="_blank" class="btn btn-sm btn-outline-success"><i class="bi bi-printer me-1"></i>@(esEn ? "Print Voucher" : "Imprimir")</a>
+                            <a href="@trackUrl" class="btn btn-sm btn-success">@(esEn ? "Track booking" : "Ver mi reserva")</a>
+                            <form action="@cancelAction" method="post" class="d-inline" onsubmit="return confirm('@(esEn ? "Cancel this booking?" : "¿Seguro que deseas cancelar esta reserva?")');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="codigo" value="@Model.Confirmacion.CodigoReserva" />
+                                <input type="hidden" name="correo" value="@Model.Form.Correo" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">@(esEn ? "Cancel" : "Cancelar")</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger small py-2">@Model.Error</div> }
+                    <form action="@actionReservar" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="d-none"><input name="Form.SitioWeb" tabindex="-1" autocomplete="off" /></div>
+                        <input id="inp-fecha" name="Form.FechaTour" type="hidden" value="@Model.Form.FechaTour.ToString("yyyy-MM-dd")" />
+                        <input id="inp-hora" name="Form.HoraSalida" type="hidden" value="@Model.Form.HoraSalida" />
+
+                        <!-- Calendario interactivo de disponibilidad -->
+                        <div id="booking-calendar" class="booking-cal mb-3" data-tour-id="@t.Id" data-lang="@t.Idioma">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <button id="cal-prev" type="button" class="btn btn-sm btn-light border px-2" style="min-height:30px"><i class="bi bi-chevron-left"></i></button>
+                                <span id="cal-month-label" class="fw-bold small"></span>
+                                <button id="cal-next" type="button" class="btn btn-sm btn-light border px-2" style="min-height:30px"><i class="bi bi-chevron-right"></i></button>
+                            </div>
+                            <div class="cal-weekdays">
+                                <span>@(esEn ? "Su" : "Do")</span><span>@(esEn ? "Mo" : "Lu")</span><span>@(esEn ? "Tu" : "Ma")</span>
+                                <span>@(esEn ? "We" : "Mi")</span><span>@(esEn ? "Th" : "Ju")</span><span>@(esEn ? "Fr" : "Vi")</span><span>@(esEn ? "Sa" : "Sá")</span>
+                            </div>
+                            <div id="cal-grid" class="cal-grid mb-2"></div>
+                            <div class="small fw-semibold text-muted mb-1">@(esEn ? "Choose your departure time:" : "Escoge tu horario disponible:")</div>
+                            <div id="cal-slots" class="d-grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));"></div>
+                            <div id="cal-selected-summary" class="small fw-semibold mt-2" style="color:var(--color-primario)"></div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">@(esEn ? "Adults" : "Adultos")</label>
+                                <input id="inp-adultos" name="Form.Adultos" type="number" min="1" max="50" value="@Model.Form.Adultos" class="form-control" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">@(esEn ? "Children" : "Niños") ($@pNino.ToString("N0"))</label>
+                                <input id="inp-ninos" name="Form.Ninos" type="number" min="0" max="50" value="@Model.Form.Ninos" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">@(esEn ? "Full Name" : "Nombre completo")</label>
+                            <input name="Form.NombreCliente" value="@Model.Form.NombreCliente" class="form-control" minlength="3" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">@(esEn ? "Email" : "Correo electrónico")</label>
+                            <input name="Form.Correo" value="@Model.Form.Correo" type="email" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">@(esEn ? "Phone / WhatsApp" : "Teléfono / WhatsApp")</label>
+                            <input name="Form.Telefono" value="@Model.Form.Telefono" type="tel" class="form-control" placeholder="+50688887777" required />
+                        </div>
+
+                        <div id="pax-limit-alert" class="alert alert-warning small py-2 mb-2 d-none"></div>
+
+                        <div class="d-flex justify-content-between align-items-center bg-light rounded-3 p-3 mb-3">
+                            <span class="small fw-semibold">@(esEn ? "Estimated Total" : "Total estimado")</span>
+                            <span id="live-total" class="fs-5 fw-bold" style="color:var(--color-primario)"
+                                  data-precio-adulto="@t.PrecioAdulto.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                  data-precio-nino="@pNino.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                  data-moneda="@t.Moneda">$@t.PrecioAdulto.ToString("N2") @t.Moneda</span>
+                        </div>
+
+                        <button id="btn-reservar-submit" type="submit" class="btn btn-brand w-100 py-2 fs-6">
+                            @(esEn ? "Confirm Booking" : "Reservar Ahora") <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                    </form>
+                }
+            </div>
+        </aside>
+    </div>
+</article>

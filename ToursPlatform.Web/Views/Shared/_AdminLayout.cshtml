@@ -1,0 +1,301 @@
+@{
+    var cfg = await Api.GetConfiguracionAsync();
+    var esAdmin = User.IsInRole("Admin");
+    var puedeEditarTours = User.IsInRole("Admin") || User.IsInRole("Editor");
+    var rolActual = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Staff";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var fontName = string.IsNullOrWhiteSpace(cfg.Tipografia) ? "Plus Jakarta Sans" : cfg.Tipografia;
+}
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="utf-8" />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] — @cfg.NombreAgencia</title>
+    @if (!string.IsNullOrWhiteSpace(cfg.FaviconUrl)) { <link rel="icon" href="@Api.MediaUrl(cfg.FaviconUrl)" /> }
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=@(fontName.Replace(" ", "+")):wght@600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --admin-primary: @cfg.ColorPrimario;
+            --admin-secondary: @cfg.ColorSecundario;
+            --admin-accent: @cfg.ColorAcento;
+            --admin-font: '@fontName', 'Inter', sans-serif;
+        }
+        html, body { max-width: 100%; overflow-x: clip; }
+        body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
+        h1,h2,h3,h4,.brand-title { font-family: var(--admin-font); letter-spacing: -0.02em; }
+        .admin-shell { display: flex; min-height: 100vh; }
+        .admin-sidebar {
+            width: 265px; flex-shrink: 0;
+            background: linear-gradient(180deg, var(--admin-secondary) 0%, #0b1220 100%);
+            color: #e2e8f0;
+            display: flex; flex-direction: column; padding: 1.25rem 1rem;
+        }
+        .admin-nav-link {
+            display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.9rem;
+            border-radius: 0.7rem; color: rgba(255,255,255,0.82); text-decoration: none; font-weight: 500; font-size: 0.92rem;
+            transition: all 0.18s ease;
+        }
+        .admin-nav-link:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        .admin-nav-link.active { background: var(--admin-primary); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.28); }
+        .admin-main { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; }
+        .admin-topbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 0.85rem 1.5rem; }
+        .btn-admin-brand { background: var(--admin-primary); border-color: var(--admin-primary); color: #fff; font-weight: 600; }
+        .btn-admin-brand:hover { filter: brightness(0.92); color: #fff; }
+        .kpi-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1.25rem; }
+        .panel-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; overflow: hidden; }
+        .admin-brand-accent { color: var(--admin-primary) !important; }
+    </style>
+</head>
+<body>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="admin-shell">
+            <aside class="admin-sidebar d-none d-lg-flex">
+                <div class="d-flex align-items-center gap-2 px-2 pb-4 mb-2 border-bottom border-white border-opacity-10">
+                    @if (!string.IsNullOrWhiteSpace(cfg.LogoUrl))
+                    {
+                        <img src="@Api.MediaUrl(cfg.LogoUrl)" alt="@cfg.NombreAgencia" style="height:36px;max-width:44px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,.12);padding:3px;" />
+                    }
+                    else
+                    {
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 text-white flex-shrink-0" style="width:36px;height:36px;background:var(--admin-primary)"><i class="bi bi-compass-fill"></i></span>
+                    }
+                    <div class="min-w-0">
+                        <div class="brand-title text-white fw-bold lh-1 text-truncate">@cfg.NombreAgencia</div>
+                        <small class="text-white-50">Panel de Gestión</small>
+                    </div>
+                </div>
+
+                <nav class="d-grid gap-1 flex-grow-1">
+                    <a class="admin-nav-link @(action == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+                    <a class="admin-nav-link @(action == "Reservas" ? "active" : "")" asp-controller="Admin" asp-action="Reservas"><i class="bi bi-calendar2-check-fill"></i>Reservas</a>
+                    <a class="admin-nav-link @(action == "Calendario" ? "active" : "")" asp-controller="Admin" asp-action="Calendario"><i class="bi bi-calendar3"></i>Calendario</a>
+                    <a class="admin-nav-link @(action == "Historial" ? "active" : "")" asp-controller="Admin" asp-action="Historial"><i class="bi bi-bar-chart-line-fill"></i>Historial Anual</a>
+                    <a class="admin-nav-link @(action.Contains("Tour") ? "active" : "")" asp-controller="Admin" asp-action="Tours"><i class="bi bi-map-fill"></i>Tours y Rutas</a>
+                    <a class="admin-nav-link @(action.Contains("Blog") || action.Contains("Articulo") ? "active" : "")" asp-controller="Admin" asp-action="Blog"><i class="bi bi-journal-richtext"></i>Blog SEO</a>
+                    @if (esAdmin)
+                    {
+                        <div class="small text-uppercase text-secondary px-2 pt-3 pb-1" style="font-size:0.7rem;letter-spacing:0.08em;">Administración</div>
+                        <a class="admin-nav-link @(action == "Configuracion" ? "active" : "")" asp-controller="Admin" asp-action="Configuracion"><i class="bi bi-palette-fill"></i>Sitio Web y Marca</a>
+                        <a class="admin-nav-link @(action == "Usuarios" ? "active" : "")" asp-controller="Admin" asp-action="Usuarios"><i class="bi bi-people-fill"></i>Usuarios y Roles</a>
+                    }
+                    <a class="admin-nav-link mt-3 text-info" href="/" target="_blank"><i class="bi bi-box-arrow-up-right"></i>Ver Web Pública</a>
+                </nav>
+
+                <div class="pt-3 mt-3 border-top border-secondary border-opacity-25">
+                    <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                        <div class="text-truncate">
+                            <div class="text-white small fw-semibold text-truncate">@User.Identity.Name</div>
+                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-25">@rolActual</span>
+                        </div>
+                    </div>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="btn btn-outline-light btn-sm w-100"><i class="bi bi-box-arrow-left me-1"></i>Cerrar sesión</button>
+                    </form>
+                </div>
+            </aside>
+
+            <div class="admin-main">
+                <header class="admin-topbar d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 px-md-4">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <button class="btn btn-outline-dark btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"><i class="bi bi-list fs-5"></i></button>
+                        <h1 class="h5 fw-bold mb-0 text-truncate">@ViewData["Title"]</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <!-- Campanita de notificaciones en tiempo real -->
+                        <div class="dropdown">
+                            <button id="notif-bell-btn" class="btn btn-light border btn-sm position-relative px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notificaciones de reservas">
+                                <i class="bi bi-bell-fill fs-6"></i>
+                                <span id="notif-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size:.65rem;">0</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0" style="width:320px;max-width:90vw;">
+                                <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center bg-light rounded-top-4">
+                                    <span class="small fw-bold"><i class="bi bi-bell-fill me-1 admin-brand-accent"></i>Reservas recientes</span>
+                                    <span id="notif-pending-lbl" class="badge bg-warning text-dark">0 pendientes</span>
+                                </div>
+                                <div id="notif-list" class="list-group list-group-flush" style="max-height:320px;overflow-y:auto;">
+                                    <div class="p-3 text-center small text-muted">Cargando notificaciones...</div>
+                                </div>
+                                <div class="p-2 border-top text-center">
+                                    <a asp-controller="Admin" asp-action="Reservas" class="small fw-semibold text-decoration-none admin-brand-accent">Ver todas las reservas →</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <span class="badge rounded-pill px-2 px-sm-3 py-2 d-none d-sm-inline-block" style="background:var(--admin-secondary);color:#fff;">Rol: @rolActual</span>
+                        @if (puedeEditarTours)
+                        {
+                            <a asp-controller="Admin" asp-action="CrearTour" class="btn btn-admin-brand btn-sm px-3"><i class="bi bi-plus-lg me-1"></i>Nuevo Tour</a>
+                        }
+                    </div>
+                </header>
+
+                <!-- Menú móvil -->
+                <div class="offcanvas offcanvas-start text-white" tabindex="-1" id="mobileSidebar" style="max-width: 85vw; background: linear-gradient(180deg, var(--admin-secondary) 0%, #0b1220 100%);">
+                    <div class="offcanvas-header"><h5 class="offcanvas-title">@cfg.NombreAgencia</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button></div>
+                    <div class="offcanvas-body d-flex flex-column gap-1">
+                        <a class="admin-nav-link @(action == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+                        <a class="admin-nav-link @(action == "Reservas" ? "active" : "")" asp-controller="Admin" asp-action="Reservas"><i class="bi bi-calendar2-check-fill"></i>Reservas</a>
+                        <a class="admin-nav-link @(action == "Calendario" ? "active" : "")" asp-controller="Admin" asp-action="Calendario"><i class="bi bi-calendar3"></i>Calendario</a>
+                        <a class="admin-nav-link @(action == "Historial" ? "active" : "")" asp-controller="Admin" asp-action="Historial"><i class="bi bi-bar-chart-line-fill"></i>Historial Anual</a>
+                        <a class="admin-nav-link @(action.Contains("Tour") ? "active" : "")" asp-controller="Admin" asp-action="Tours"><i class="bi bi-map-fill"></i>Tours y Rutas</a>
+                        <a class="admin-nav-link @(action.Contains("Blog") || action.Contains("Articulo") ? "active" : "")" asp-controller="Admin" asp-action="Blog"><i class="bi bi-journal-richtext"></i>Blog SEO</a>
+                        @if (esAdmin)
+                        {
+                            <a class="admin-nav-link @(action == "Configuracion" ? "active" : "")" asp-controller="Admin" asp-action="Configuracion"><i class="bi bi-palette-fill"></i>Sitio Web y Marca</a>
+                            <a class="admin-nav-link @(action == "Usuarios" ? "active" : "")" asp-controller="Admin" asp-action="Usuarios"><i class="bi bi-people-fill"></i>Usuarios y Roles</a>
+                        }
+                        <a class="admin-nav-link mt-2 text-info" href="/" target="_blank"><i class="bi bi-box-arrow-up-right"></i>Ver Web Pública</a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="mt-auto pt-3 border-top border-secondary border-opacity-25">
+                            <button type="submit" class="btn btn-outline-light btn-sm w-100"><i class="bi bi-box-arrow-left me-1"></i>Cerrar sesión</button>
+                        </form>
+                    </div>
+                </div>
+
+                <main class="p-3 p-md-4 flex-grow-1">
+                    @if (TempData["Mensaje"] is string ok)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show rounded-3"><i class="bi bi-check-circle me-2"></i>@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                    }
+                    @if (TempData["Error"] is string err)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show rounded-3"><i class="bi bi-exclamation-triangle me-2"></i>@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                    }
+                    @RenderBody()
+                </main>
+            </div>
+        </div>
+    }
+    else
+    {
+        <main class="container py-5">@RenderBody()</main>
+    }
+    <!-- Formulario oculto para cierre automático por inactividad -->
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form id="idle-logout-form" asp-controller="Account" asp-action="Logout" method="post" class="d-none">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="motivo" value="inactividad" />
+        </form>
+
+        <!-- Aviso de inactividad (60s antes de cerrar sesión) -->
+        <div id="idle-warning" class="position-fixed bottom-0 start-50 translate-middle-x mb-3 alert alert-warning shadow-lg border-warning d-none align-items-center gap-3" style="z-index:2000;max-width:92vw;">
+            <i class="bi bi-shield-exclamation fs-4"></i>
+            <div class="small">
+                <strong>Inactividad detectada:</strong> tu sesión se cerrará por seguridad en <span id="idle-countdown" class="fw-bold">60</span>s.
+            </div>
+            <button id="idle-stay-btn" type="button" class="btn btn-sm btn-dark">Seguir conectado</button>
+        </div>
+
+        <!-- Toast flotante para nueva reserva en tiempo real -->
+        <div id="notif-toast" class="position-fixed bottom-0 end-0 m-3 p-3 rounded-4 shadow-lg text-white d-none" style="z-index:2000;background:var(--admin-primary);max-width:340px;">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="fw-bold small"><i class="bi bi-bell-fill me-1"></i>¡Nueva reserva recibida!</div>
+                    <div id="notif-toast-body" class="small opacity-90 mt-1"></div>
+                </div>
+                <button type="button" class="btn-close btn-close-white btn-sm" onclick="document.getElementById('notif-toast').classList.add('d-none')"></button>
+            </div>
+        </div>
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script>
+          (() => {
+            // 1. Campanita de notificaciones en vivo (cada 15s)
+            const badge = document.getElementById("notif-badge");
+            const pendingLbl = document.getElementById("notif-pending-lbl");
+            const listEl = document.getElementById("notif-list");
+            const toast = document.getElementById("notif-toast");
+            const toastBody = document.getElementById("notif-toast-body");
+            let ultimoIdVisto = null;
+
+            const cargarNotif = async () => {
+              try {
+                const r = await fetch("/Admin/Notificaciones", { cache: "no-store" });
+                if (r.status === 401) { window.location.href = "/Account/Login?motivo=inactividad"; return; }
+                if (!r.ok) return;
+                const d = await r.json();
+
+                if (badge) {
+                  badge.textContent = String(d.pendientes || 0);
+                  badge.classList.toggle("d-none", !d.pendientes);
+                }
+                if (pendingLbl) pendingLbl.textContent = `${d.pendientes || 0} pendiente(s)`;
+
+                if (listEl) {
+                  if (!d.recientes || d.recientes.length === 0) {
+                    listEl.innerHTML = '<div class="p-3 text-center small text-muted">Sin reservas todavía.</div>';
+                  } else {
+                    listEl.innerHTML = d.recientes.map((x) => {
+                      const est = x.estado === 1 ? '<span class="badge bg-success">Confirmada</span>'
+                                : x.estado === 2 ? '<span class="badge bg-danger">Cancelada</span>'
+                                : '<span class="badge bg-warning text-dark">Pendiente</span>';
+                      return `<a href="/Admin/Reservas?fecha=${x.fecha}" class="list-group-item list-group-item-action py-2 px-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                          <span class="fw-bold small text-truncate" style="max-width:190px">${x.tourTitulo}</span>
+                          ${est}
+                        </div>
+                        <div class="small text-muted">${x.nombreCliente} · ${x.fecha} ${x.horaSalida}</div>
+                      </a>`;
+                    }).join("");
+                  }
+                }
+
+                // Alerta en vivo si entra una nueva reserva mientras está abierto el panel
+                if (ultimoIdVisto !== null && d.ultimoId > ultimoIdVisto && d.recientes?.length) {
+                  const n = d.recientes[0];
+                  if (toast && toastBody) {
+                    toastBody.textContent = `${n.codigoReserva} · ${n.tourTitulo} (${n.nombreCliente})`;
+                    toast.classList.remove("d-none");
+                    setTimeout(() => toast.classList.add("d-none"), 8000);
+                  }
+                }
+                ultimoIdVisto = d.ultimoId ?? 0;
+              } catch { }
+            };
+            cargarNotif();
+            setInterval(cargarNotif, 15000);
+
+            // 2. Cierre automático de sesión tras 15 minutos sin actividad (aviso a los 14 min)
+            const IDLE_LIMIT_MS = 15 * 60 * 1000;
+            const WARN_BEFORE_MS = 60 * 1000;
+            let lastActivity = Date.now();
+            const warnBox = document.getElementById("idle-warning");
+            const countdownEl = document.getElementById("idle-countdown");
+            const logoutForm = document.getElementById("idle-logout-form");
+
+            const touch = () => {
+              lastActivity = Date.now();
+              if (warnBox) { warnBox.classList.add("d-none"); warnBox.classList.remove("d-flex"); }
+            };
+            ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "click"].forEach((ev) =>
+              window.addEventListener(ev, touch, { passive: true })
+            );
+            document.getElementById("idle-stay-btn")?.addEventListener("click", touch);
+
+            setInterval(() => {
+              const elapsed = Date.now() - lastActivity;
+              const remaining = IDLE_LIMIT_MS - elapsed;
+              if (remaining <= 0) {
+                if (logoutForm) logoutForm.submit();
+                else window.location.href = "/Account/Login?motivo=inactividad";
+              } else if (remaining <= WARN_BEFORE_MS) {
+                if (countdownEl) countdownEl.textContent = String(Math.ceil(remaining / 1000));
+                if (warnBox) { warnBox.classList.remove("d-none"); warnBox.classList.add("d-flex"); }
+              }
+            }, 1000);
+          })();
+        </script>
+    }
+</body>
+</html>

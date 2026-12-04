@@ -1,0 +1,36 @@
+@model LoginVm
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Iniciar sesión";
+}
+<div class="row justify-content-center align-items-center py-5">
+    <div class="col-12 col-sm-9 col-md-6 col-lg-4">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="p-4 text-white text-center" style="background: linear-gradient(135deg, var(--admin-secondary), var(--admin-primary));">
+                <h1 class="h4 fw-bold mb-1">Portal Interno</h1>
+                <p class="small text-white-50 mb-0">Autenticación segura con JWT</p>
+            </div>
+            <div class="card-body p-4">
+                @if ((ViewBag.Motivo as string) == "inactividad")
+                {
+                    <div class="alert alert-warning small py-2 mb-3">
+                        <i class="bi bi-shield-lock-fill me-1"></i>Tu sesión se cerró automáticamente tras 15 minutos de inactividad por seguridad. Inicia sesión nuevamente.
+                    </div>
+                }
+                <form asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label small fw-semibold">Correo electrónico</label>
+                        <input asp-for="Email" class="form-control" type="email" placeholder="admin@agencia.local" autocomplete="username" />
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label small fw-semibold">Contraseña</label>
+                        <input asp-for="Password" class="form-control" type="password" placeholder="••••••••••••" autocomplete="current-password" />
+                    </div>
+                    <button type="submit" class="btn btn-dark w-100 fw-semibold">Ingresar al Panel</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

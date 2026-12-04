@@ -1,0 +1,95 @@
+@model HistorialAnualVm
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"Historial Anual {Model.Anio}";
+}
+
+<div class="kpi-card mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+        <h2 class="h5 fw-bold mb-0">Historial y Demanda Mensual — @Model.Anio</h2>
+        <small class="text-muted">Analiza qué meses reciben más reservas y calcula tu promedio anual.</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Historial" asp-route-anio="@(Model.Anio - 1)" class="btn btn-outline-dark btn-sm"><i class="bi bi-chevron-left"></i> @(Model.Anio - 1)</a>
+        <span class="btn btn-dark btn-sm disabled">@Model.Anio</span>
+        <a asp-action="Historial" asp-route-anio="@(Model.Anio + 1)" class="btn btn-outline-dark btn-sm">@(Model.Anio + 1) <i class="bi bi-chevron-right"></i></a>
+        <a asp-action="ExportarReservasCsv" class="btn btn-outline-success btn-sm"><i class="bi bi-download me-1"></i>CSV</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="kpi-card"><div class="small text-muted">Reservas en @Model.Anio</div><div class="fs-2 fw-bold">@Model.TotalAnio</div><div class="small text-success">@Model.ConfirmadasAnio confirmadas</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi-card"><div class="small text-muted">Promedio Mensual</div><div class="fs-2 fw-bold" style="color:#0e7c66">@Model.PromedioMensual.ToString("N1")</div><div class="small text-muted">reservas / mes</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi-card"><div class="small text-muted">Mes con Más Demanda</div><div class="fs-4 fw-bold text-primary mt-1">@Model.MesPico</div><div class="small text-muted">Temporada alta</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi-card"><div class="small text-muted">Ingresos Anuales</div><div class="fs-2 fw-bold">$@Model.IngresosAnio.ToString("N0")</div><div class="small text-muted">@Model.Moneda (activas)</div></div></div>
+</div>
+
+<!-- Gráfico visual de barras de los 12 meses -->
+<div class="kpi-card mb-4">
+    <h3 class="h6 fw-bold mb-3">Reservas por Mes (@Model.Anio)</h3>
+    <div class="d-flex align-items-end justify-content-between gap-2" style="height:210px;padding-top:16px;">
+        @foreach (var m in Model.Meses)
+        {
+            var pct = Model.MaxMesCantidad > 0 ? Math.Max(4, (int)Math.Round(m.Total * 100.0 / Model.MaxMesCantidad)) : 4;
+            var esPico = m.Total > 0 && m.Total == Model.MaxMesCantidad;
+            <div class="flex-fill d-flex flex-column align-items-center h-100 justify-content-end">
+                <span class="small fw-bold mb-1 @(esPico ? "text-success" : "text-muted")">@m.Total</span>
+                <div class="w-100 rounded-top" style="max-width:44px;height:@(m.Total == 0 ? 4 : pct)%;background:@(esPico ? "#0e7c66" : m.Total > 0 ? "#38bdf8" : "#e2e8f0");transition:height .3s;"></div>
+                <span class="small text-muted mt-1" style="font-size:0.72rem">@m.NombreMes[..3]</span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Tabla resumen mes a mes -->
+<div class="panel-card mb-4">
+    <div class="p-3 border-bottom"><h3 class="h6 fw-bold mb-0">Desglose Mensual (@Model.Anio)</h3></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light"><tr><th>Mes</th><th class="text-end">Reservas</th><th class="text-end">Confirmadas</th><th class="text-end">Pendientes</th><th class="text-end">Canceladas</th><th class="text-end">Pasajeros</th><th class="text-end">Ingresos</th></tr></thead>
+            <tbody>
+                @foreach (var m in Model.Meses)
+                {
+                    <tr class="@(m.Total > 0 && m.Total == Model.MaxMesCantidad ? "table-success fw-semibold" : "")">
+                        <td>@m.NombreMes</td>
+                        <td class="text-end fw-bold">@m.Total</td>
+                        <td class="text-end text-success">@m.Confirmadas</td>
+                        <td class="text-end text-warning">@m.Pendientes</td>
+                        <td class="text-end text-danger">@m.Canceladas</td>
+                        <td class="text-end">@m.Personas</td>
+                        <td class="text-end">$@m.Ingresos.ToString("N2") @Model.Moneda</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Listado completo de reservas del año -->
+<div class="panel-card">
+    <div class="p-3 border-bottom"><h3 class="h6 fw-bold mb-0">Todas las Reservas de @Model.Anio (@Model.Reservas.Count)</h3></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light"><tr><th>Tour / Código</th><th>Fecha</th><th>Cliente</th><th>Pax</th><th>Total</th><th>Estado</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Reservas)
+                {
+                    var badge = r.Estado == 1 ? "success" : r.Estado == 2 ? "danger" : "warning text-dark";
+                    var txt = r.Estado == 1 ? "Confirmada" : r.Estado == 2 ? "Cancelada" : "Pendiente";
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@r.TourTitulo</div>
+                            <div class="small text-muted">@r.CodigoReserva</div>
+                        </td>
+                        <td>@r.FechaTour.ToString("yyyy-MM-dd") @r.HoraSalida</td>
+                        <td>@r.NombreCliente <span class="text-muted">(@r.Correo)</span></td>
+                        <td>@r.Adultos A / @r.Ninos N</td>
+                        <td class="fw-semibold">$@r.Total.ToString("N2") @r.Moneda</td>
+                        <td><span class="badge bg-@badge">@txt</span></td>
+                    </tr>
+                }
+                @if (!Model.Reservas.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Sin reservas registradas en @Model.Anio.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,132 @@
+@model TourEditVm
+@{
+    Layout = "_AdminLayout";
+    var esEdicion = Model.Id > 0;
+    ViewData["Title"] = esEdicion ? "Editar Tour" : "Crear Nuevo Tour";
+}
+
+<form asp-action="@(esEdicion ? "EditarTour" : "CrearTour")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="kpi-card">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label small fw-semibold">Título (Español) *</label><input asp-for="TituloEs" class="form-control" required /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Título (Inglés)</label><input asp-for="TituloEn" class="form-control" /></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Slug SEO * (sin espacios)</label><input asp-for="Slug" class="form-control" placeholder="ej-tour-volcan" required /></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Zona / Destino *</label><input asp-for="Zona" class="form-control" placeholder="Volcán Arenal" required /></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Categoría *</label><input asp-for="Categoria" class="form-control" placeholder="Aventura, Playa, Fauna..." required /></div>
+
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Precio Adulto *</label><input asp-for="PrecioAdulto" type="number" step="0.01" class="form-control" required /></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Precio Niño</label><input asp-for="PrecioNino" type="number" step="0.01" class="form-control" /></div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold">Duración (minutos) *</label>
+            <input asp-for="DuracionMinutos" type="number" min="15" step="15" class="form-control" required />
+            <div class="d-flex flex-wrap gap-1 mt-1">
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:.72rem" onclick="document.getElementById('DuracionMinutos').value=60">1h</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:.72rem" onclick="document.getElementById('DuracionMinutos').value=120">2h</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:.72rem" onclick="document.getElementById('DuracionMinutos').value=180">3h</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:.72rem" onclick="document.getElementById('DuracionMinutos').value=240">4h</button>
+            </div>
+        </div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Capacidad / salida</label><input asp-for="Capacidad" type="number" min="1" class="form-control" /></div>
+
+        <div class="col-6 col-md-2"><label class="form-label small fw-semibold"><i class="bi bi-sunrise me-1"></i>Apertura</label><input asp-for="HoraApertura" type="time" class="form-control" required /></div>
+        <div class="col-6 col-md-2"><label class="form-label small fw-semibold"><i class="bi bi-sunset me-1"></i>Cierre</label><input asp-for="HoraCierre" type="time" class="form-control" required /></div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold"><i class="bi bi-clock me-1"></i>Horarios fijos (opcional)</label>
+            <input asp-for="HorariosSalida" class="form-control" placeholder="Vacío = genera bloques automáticos según duración" />
+            <div class="d-flex flex-wrap gap-1 mt-1">
+                <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" style="font-size:.72rem" onclick="document.getElementById('HorariosSalida').value='08:00,09:00,10:00,11:00,12:00,13:00,14:00,15:00,16:00'">Cada hora (08:00–16:00)</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:.72rem" onclick="document.getElementById('HorariosSalida').value=''">Automático</button>
+            </div>
+        </div>
+        <div class="col-md-3"><label class="form-label small fw-semibold"><i class="bi bi-person-badge me-1"></i>Guías req. / salida</label><input asp-for="GuiasRequeridos" type="number" min="1" max="20" class="form-control" /></div>
+
+        <div class="col-md-6"><label class="form-label small fw-semibold">Resumen (ES)</label><input asp-for="ResumenEs" class="form-control" /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Resumen (EN)</label><input asp-for="ResumenEn" class="form-control" /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Descripción completa (ES)</label><textarea asp-for="DescripcionEs" class="form-control" rows="4"></textarea></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Descripción completa (EN)</label><textarea asp-for="DescripcionEn" class="form-control" rows="4"></textarea></div>
+
+        <div class="col-md-6"><label class="form-label small fw-semibold">Itinerario (un paso por línea)</label><textarea asp-for="ItinerarioEs" class="form-control" rows="3"></textarea></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Qué llevar (un ítem por línea)</label><textarea asp-for="QueLlevarEs" class="form-control" rows="3"></textarea></div>
+
+        <div class="col-md-6"><label class="form-label small fw-semibold">Estado de caminos</label><input asp-for="EstadoCaminos" class="form-control" /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Mejores horas de salida</label><input asp-for="MejoresHorasSalida" class="form-control" /></div>
+
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Latitud</label><input asp-for="Latitud" type="number" step="0.000001" class="form-control" /></div>
+        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Longitud</label><input asp-for="Longitud" type="number" step="0.000001" class="form-control" /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Etiquetas SEO (separadas por coma)</label><input asp-for="Etiquetas" class="form-control" placeholder="volcanes, fauna, aventura" /></div>
+
+        <div class="col-12"><hr class="my-1" /><h3 class="h6 fw-bold text-muted text-uppercase mb-0">Multimedia (Imagen principal, Galería / Carrusel y Video)</h3></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-image me-1"></i>Subir imagen principal (JPG/PNG/WebP)</label><input type="file" name="fotoFile" accept=".jpg,.jpeg,.png,.webp" class="form-control" /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-link-45deg me-1"></i>O pegar enlace de imagen principal</label><input asp-for="ImagenPrincipalUrl" class="form-control" placeholder="https://..." /></div>
+
+        <div class="col-12">
+            <div class="p-3 rounded-3 bg-light border">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <span class="small fw-bold"><i class="bi bi-images me-1 text-success"></i>Galería adicional (si agregas 1 o más fotos extra, el tour cambia automáticamente a un carrusel interactivo)</span>
+                    <span class="badge bg-secondary">@Model.Fotos.Count foto(s) extra</span>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Subir varias fotos a la galería</label>
+                        <input type="file" name="galeriaFiles" multiple accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">O pegar enlaces de fotos (uno por línea)</label>
+                        <textarea name="galeriaUrls" rows="2" class="form-control form-control-sm" placeholder="https://.../foto2.jpg&#10;https://.../foto3.jpg"></textarea>
+                    </div>
+                </div>
+                @if (esEdicion && Model.Fotos.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        @foreach (var f in Model.Fotos)
+                        {
+                            <div class="position-relative border rounded-3 overflow-hidden bg-white shadow-sm" style="width:110px;height:78px;">
+                                <img src="@Api.MediaUrl(f.Url)" alt="@f.TextoAlt" class="w-100 h-100 object-fit-cover" />
+                                <button type="submit"
+                                        formaction="@Url.Action("EliminarFotoGaleria", "Admin", new { tourId = Model.Id, fotoId = f.Id })"
+                                        formmethod="post"
+                                        formnovalidate
+                                        onclick="return confirm('¿Eliminar esta foto de la galería?')"
+                                        class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 py-0 px-1"
+                                        style="min-height:22px;font-size:.7rem;" title="Eliminar foto">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-camera-video me-1"></i>Subir video al sistema (MP4/WebM, máx. 100 MB)</label><input type="file" name="videoFile" accept="video/mp4,video/webm,video/quicktime" class="form-control" /></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold"><i class="bi bi-youtube me-1 text-danger"></i>O pegar enlace de video (YouTube, Vimeo o MP4)</label><input asp-for="YoutubeVideoId" class="form-control" placeholder="https://youtube.com/watch?v=... o https://.../video.mp4" /></div>
+
+        <div class="col-12 d-flex flex-wrap gap-4 pt-2">
+            <div class="form-check"><input asp-for="Activo" class="form-check-input" /><label asp-for="Activo" class="form-check-label fw-semibold">Visible en web</label></div>
+            <div class="form-check"><input asp-for="Destacado" class="form-check-input" /><label asp-for="Destacado" class="form-check-label fw-semibold">Destacado en Inicio</label></div>
+            <div class="form-check"><input asp-for="Recomienda4x4" class="form-check-input" /><label asp-for="Recomienda4x4" class="form-check-label fw-semibold">Recomienda 4x4</label></div>
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-lg me-1"></i>Guardar Tour</button>
+        <a asp-action="Tours" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+<script>
+  // Auto-genera el slug SEO limpio a partir del título al crear un tour
+  (() => {
+    const tit = document.getElementById("TituloEs");
+    const slug = document.getElementById("Slug");
+    if (!tit || !slug) return;
+    tit.addEventListener("input", () => {
+      if (slug.dataset.manual) return;
+      slug.value = tit.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    });
+    slug.addEventListener("input", () => { slug.dataset.manual = "1"; });
+  })();
+</script>

@@ -1,0 +1,49 @@
+@model List<ReservaAdminVm>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Calendario de Reservas";
+    int anio = (int)(ViewBag.Anio ?? DateTime.Today.Year);
+    int mes = (int)(ViewBag.Mes ?? DateTime.Today.Month);
+    var primero = new DateOnly(anio, mes, 1);
+    var diasEnMes = DateTime.DaysInMonth(anio, mes);
+    var offset = (int)primero.DayOfWeek;
+    var prev = primero.AddMonths(-1);
+    var next = primero.AddMonths(1);
+    var porFecha = Model.GroupBy(r => r.FechaTour).ToDictionary(g => g.Key, g => g.ToList());
+}
+
+<div class="kpi-card mb-3 d-flex justify-content-between align-items-center">
+    <a asp-action="Calendario" asp-route-anio="@prev.Year" asp-route-mes="@prev.Month" class="btn btn-outline-dark btn-sm"><i class="bi bi-chevron-left"></i> Anterior</a>
+    <h2 class="h5 fw-bold mb-0 text-capitalize">@primero.ToString("MMMM yyyy", new System.Globalization.CultureInfo("es-ES"))</h2>
+    <a asp-action="Calendario" asp-route-anio="@next.Year" asp-route-mes="@next.Month" class="btn btn-outline-dark btn-sm">Siguiente <i class="bi bi-chevron-right"></i></a>
+</div>
+
+<div class="panel-card p-3">
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;" class="fw-bold small text-muted mb-2">
+        <span>Dom</span><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;">
+        @for (int i = 0; i < offset; i++) { <div class="p-2 rounded bg-light opacity-50" style="min-height:95px"></div> }
+        @for (int d = 1; d <= diasEnMes; d++)
+        {
+            var fecha = new DateOnly(anio, mes, d);
+            var lista = porFecha.GetValueOrDefault(fecha, []);
+            <div class="border rounded-3 p-2 bg-white" style="min-height:95px;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold small">@d</span>
+                    @if (lista.Count > 0) { <span class="badge rounded-pill text-bg-dark">@lista.Count</span> }
+                </div>
+                <div class="d-grid gap-1">
+                    @foreach (var r in lista.Take(3))
+                    {
+                        var cls = r.Estado == 1 ? "success" : r.Estado == 2 ? "danger" : "warning text-dark";
+                        <a asp-action="Reservas" asp-route-q="@r.CodigoReserva" class="badge bg-@cls text-decoration-none text-truncate text-start" title="@r.NombreCliente (@r.HoraSalida)">
+                            @r.HoraSalida · @r.NombreCliente
+                        </a>
+                    }
+                    @if (lista.Count > 3) { <small class="text-muted">+@(lista.Count - 3) más</small> }
+                </div>
+            </div>
+        }
+    </div>
+</div>

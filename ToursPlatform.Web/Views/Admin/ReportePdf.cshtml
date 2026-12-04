@@ -1,0 +1,150 @@
+@model List<ReservaAdminVm>
+@{
+    Layout = null;
+    var cfg = ViewBag.Config as ConfiguracionVm ?? new ConfiguracionVm();
+    var subtitulo = (ViewBag.Subtitulo as string) ?? "Todas las reservas";
+    var totalReservas = Model.Count;
+    var confirmadas = Model.Count(r => r.Estado == 1);
+    var pendientes = Model.Count(r => r.Estado == 0);
+    var canceladas = Model.Count(r => r.Estado == 2);
+    var personasActivas = Model.Where(r => r.Estado != 2).Sum(r => r.Adultos + r.Ninos);
+    var totalIngresos = Model.Where(r => r.Estado != 2).Sum(r => r.Total);
+    var fontName = string.IsNullOrWhiteSpace(cfg.Tipografia) ? "Plus Jakarta Sans" : cfg.Tipografia;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reporte de Reservas — @cfg.NombreAgencia</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=@(fontName.Replace(" ", "+")):wght@700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --brand: @cfg.ColorPrimario;
+            --brand-dark: @cfg.ColorSecundario;
+            --accent: @cfg.ColorAcento;
+        }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body { margin: 0; padding: 24px; background: #e2e8f0; font-family: 'Inter', sans-serif; color: #0f172a; }
+        .sheet { max-width: 1080px; margin: 0 auto; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,.15); }
+        .hdr { background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: #fff; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .hdr-title { font-family: '@fontName', sans-serif; font-size: 22px; font-weight: 800; margin: 0; }
+        .hdr-sub { font-size: 13px; opacity: .88; margin-top: 4px; }
+        .hdr-logo { height: 46px; max-width: 160px; object-fit: contain; background: rgba(255,255,255,.14); padding: 4px 10px; border-radius: 10px; }
+        .content { padding: 24px 28px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 22px; }
+        .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-top: 4px solid var(--accent); border-radius: 10px; padding: 12px; text-align: center; }
+        .kpi-lbl { font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: .04em; }
+        .kpi-val { font-size: 20px; font-weight: 800; color: var(--brand); margin-top: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        thead th { background: var(--brand-dark); color: #fff; text-align: left; padding: 10px 9px; font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; }
+        tbody td { padding: 9px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        tbody tr:nth-child(even) { background: #f8fafc; }
+        tfoot td { background: var(--brand); color: #fff; font-weight: 800; padding: 11px 9px; font-size: 13px; }
+        .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .pill-ok { background: #dcfce7; color: #166534; }
+        .pill-pen { background: #fef9c3; color: #854d0e; }
+        .pill-can { background: #fee2e2; color: #991b1b; }
+        .footer { padding: 14px 28px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; font-size: 11.5px; color: #64748b; }
+        .toolbar { max-width: 1080px; margin: 0 auto 14px; display: flex; justify-content: flex-end; gap: 10px; }
+        .btn-pdf { background: var(--brand); color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-back { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px; text-decoration: none; }
+        @@page { size: landscape; margin: 10mm; }
+        @@media print {
+            body { background: #fff; padding: 0; }
+            .toolbar { display: none !important; }
+            .sheet { box-shadow: none; border-radius: 0; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="javascript:window.close()" class="btn-back">Cerrar</a>
+        <button type="button" onclick="window.print()" class="btn-pdf"><i class="bi bi-file-earmark-pdf-fill"></i> Guardar como PDF / Imprimir</button>
+    </div>
+
+    <div class="sheet">
+        <div class="hdr">
+            <div style="display:flex;align-items:center;gap:14px;">
+                @if (!string.IsNullOrWhiteSpace(cfg.LogoUrl))
+                {
+                    <img src="@Api.MediaUrl(cfg.LogoUrl)" alt="@cfg.NombreAgencia" class="hdr-logo" />
+                }
+                <div>
+                    <h1 class="hdr-title">@cfg.NombreAgencia</h1>
+                    <div class="hdr-sub">Reporte Ejecutivo de Reservas · @subtitulo</div>
+                </div>
+            </div>
+            <div style="text-align:right;font-size:12px;opacity:.92;">
+                <div><strong>Emitido:</strong> @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+                <div>@cfg.Correo @(string.IsNullOrWhiteSpace(cfg.Telefono) ? "" : $"· {cfg.Telefono}")</div>
+                <div>@cfg.Direccion</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="kpi-grid">
+                <div class="kpi"><div class="kpi-lbl">Total Reservas</div><div class="kpi-val">@totalReservas</div></div>
+                <div class="kpi"><div class="kpi-lbl">Confirmadas</div><div class="kpi-val" style="color:#166534">@confirmadas</div></div>
+                <div class="kpi"><div class="kpi-lbl">Pendientes</div><div class="kpi-val" style="color:#b45309">@pendientes</div></div>
+                <div class="kpi"><div class="kpi-lbl">Personas Activas</div><div class="kpi-val">@personasActivas</div></div>
+                <div class="kpi"><div class="kpi-lbl">Ingresos Activos</div><div class="kpi-val">$@totalIngresos.ToString("N2") <small style="font-size:12px">@cfg.Moneda</small></div></div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Tour</th>
+                        <th>Fecha y Hora</th>
+                        <th>Cliente</th>
+                        <th>Pax</th>
+                        <th style="text-align:right">Total</th>
+                        <th>Estado</th>
+                        <th>Pago / Factura</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var (estTxt, estCls) = r.Estado == 1 ? ("Confirmada", "pill-ok") : r.Estado == 2 ? ("Cancelada", "pill-can") : ("Pendiente", "pill-pen");
+                        <tr>
+                            <td><strong>@r.CodigoReserva</strong></td>
+                            <td>@r.TourTitulo</td>
+                            <td style="white-space:nowrap">@r.FechaTour.ToString("yyyy-MM-dd")<br /><small style="color:#64748b">@r.HoraSalida</small></td>
+                            <td><strong>@r.NombreCliente</strong><br /><small style="color:#64748b">@r.Correo · @r.Telefono</small></td>
+                            <td style="white-space:nowrap">@r.Adultos A / @r.Ninos N</td>
+                            <td style="text-align:right;font-weight:700;white-space:nowrap">$@r.Total.ToString("N2") @r.Moneda</td>
+                            <td><span class="pill @estCls">@estTxt</span></td>
+                            <td>
+                                @if (r.EstadoPago == 1) { <span class="pill pill-ok">Pagado · @r.NumeroFactura</span> }
+                                else { <span style="color:#64748b">Pendiente</span> }
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">No hay reservas para mostrar en este reporte.</td></tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4">TOTAL GENERAL (Excluye canceladas: @canceladas)</td>
+                        <td>@personasActivas pax</td>
+                        <td style="text-align:right">$@totalIngresos.ToString("N2") @cfg.Moneda</td>
+                        <td colspan="2">@totalReservas registro(s)</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="footer">
+            <span>&copy; @DateTime.Now.Year @cfg.NombreAgencia</span>
+            <span>Documento oficial generado por el panel administrativo</span>
+        </div>
+    </div>
+
+    <script>window.addEventListener("load", () => setTimeout(() => window.print(), 350));</script>
+</body>
+</html>

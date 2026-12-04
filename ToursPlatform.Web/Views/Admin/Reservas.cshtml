@@ -1,0 +1,295 @@
+@model List<ReservaAdminVm>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Reservas";
+    var puedeCambiarEstado = User.IsInRole("Admin") || User.IsInRole("Operador");
+
+    var todas = ViewBag.TodasReservas as List<ReservaAdminVm> ?? Model;
+    DateOnly? fechaSel = ViewBag.Fecha as DateOnly?;
+    int anio = ViewBag.Anio is int a ? a : DateTime.Today.Year;
+    int mes = ViewBag.Mes is int m ? m : DateTime.Today.Month;
+    int? estadoSel = ViewBag.Estado as int?;
+    string? qSel = ViewBag.Q as string;
+
+    var primerDia = new DateOnly(anio, mes, 1);
+    var diasEnMes = DateTime.DaysInMonth(anio, mes);
+    var offsetInicio = ((int)primerDia.DayOfWeek + 6) % 7; // Lunes = 0
+    var mesAnt = primerDia.AddMonths(-1);
+    var mesSig = primerDia.AddMonths(1);
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+
+    string[] nombresMes = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+    var porFecha = todas.GroupBy(r => r.FechaTour).ToDictionary(g => g.Key, g => g.ToList());
+}
+
+<style>
+    .res-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .res-cal-dow { text-align: center; font-size: .72rem; font-weight: 700; color: #64748b; padding-bottom: 4px; }
+    .res-cal-day {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        min-height: 54px; border-radius: .65rem; border: 1px solid #e2e8f0; background: #fff;
+        text-decoration: none; color: #0f172a; transition: all .15s ease; padding: 4px 2px;
+    }
+    .res-cal-day:hover { border-color: var(--admin-primary); background: #f8fafc; color: #0f172a; }
+    .res-cal-day.has-res { background: #f8fafc; border-color: var(--admin-primary); }
+    .res-cal-day.is-today { box-shadow: inset 0 0 0 2px var(--admin-accent); }
+    .res-cal-day.is-selected { background: var(--admin-primary) !important; border-color: var(--admin-primary) !important; color: #fff !important; }
+    .res-cal-day.is-selected .res-cal-pill { background: #fff !important; color: var(--admin-primary) !important; }
+    .res-cal-pill {
+        font-size: .65rem; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+        background: var(--admin-primary); color: #fff; margin-top: 2px; line-height: 1.3;
+    }
+</style>
+
+<div class="row g-3 align-items-start">
+    <!-- Columna Izquierda: Calendario Interactivo de Fechas Reservadas -->
+    <div class="col-12 col-xl-4">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <a class="btn btn-outline-secondary btn-sm px-2"
+                   asp-action="Reservas" asp-route-anio="@mesAnt.Year" asp-route-mes="@mesAnt.Month"
+                   asp-route-estado="@estadoSel" asp-route-q="@qSel" title="Mes anterior">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+                <div class="text-center">
+                    <div class="fw-bold">@nombresMes[mes - 1] @anio</div>
+                    <div class="small text-muted" style="font-size:.75rem">Clic en un día para ver sus reservas</div>
+                </div>
+                <a class="btn btn-outline-secondary btn-sm px-2"
+                   asp-action="Reservas" asp-route-anio="@mesSig.Year" asp-route-mes="@mesSig.Month"
+                   asp-route-estado="@estadoSel" asp-route-q="@qSel" title="Mes siguiente">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            <div class="res-cal-grid mb-1">
+                <div class="res-cal-dow">Lu</div><div class="res-cal-dow">Ma</div><div class="res-cal-dow">Mi</div>
+                <div class="res-cal-dow">Ju</div><div class="res-cal-dow">Vi</div><div class="res-cal-dow">Sá</div><div class="res-cal-dow">Do</div>
+            </div>
+
+            <div class="res-cal-grid">
+                @for (int i = 0; i < offsetInicio; i++) { <div></div> }
+                @for (int d = 1; d <= diasEnMes; d++)
+                {
+                    var f = new DateOnly(anio, mes, d);
+                    var listaDia = porFecha.GetValueOrDefault(f);
+                    var activas = listaDia?.Count(x => x.Estado != 2) ?? 0;
+                    var totalDia = listaDia?.Count ?? 0;
+                    var isSel = fechaSel.HasValue && fechaSel.Value == f;
+                    var isHoy = f == hoy;
+                    <a class="res-cal-day @(totalDia > 0 ? "has-res" : "") @(isHoy ? "is-today" : "") @(isSel ? "is-selected" : "")"
+                       asp-action="Reservas"
+                       asp-route-fecha="@f.ToString("yyyy-MM-dd")"
+                       asp-route-anio="@anio" asp-route-mes="@mes"
+                       asp-route-estado="@estadoSel" asp-route-q="@qSel"
+                       title="@(totalDia > 0 ? $"{totalDia} reserva(s) el {f:yyyy-MM-dd}" : $"Sin reservas el {f:yyyy-MM-dd}")">
+                        <span class="fw-semibold" style="font-size:.82rem">@d</span>
+                        @if (totalDia > 0)
+                        {
+                            <span class="res-cal-pill">@(activas > 0 ? $"{activas}" : $"{totalDia}c")</span>
+                        }
+                    </a>
+                }
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                <a class="btn btn-sm @(fechaSel is null ? "btn-dark" : "btn-outline-dark") flex-grow-1"
+                   asp-action="Reservas" asp-route-anio="@anio" asp-route-mes="@mes">
+                    <i class="bi bi-list-ul me-1"></i>Ver todas (@todas.Count)
+                </a>
+                <a class="btn btn-sm btn-outline-primary"
+                   asp-action="Reservas" asp-route-fecha="@hoy.ToString("yyyy-MM-dd")" asp-route-anio="@hoy.Year" asp-route-mes="@hoy.Month">
+                    Hoy
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna Derecha: Filtros y Lista de Reservas (Todas o de la Fecha Seleccionada) -->
+    <div class="col-12 col-xl-8">
+        <form method="get" class="kpi-card mb-3">
+            <input type="hidden" name="anio" value="@anio" />
+            <input type="hidden" name="mes" value="@mes" />
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold">Buscar</label>
+                    <input name="q" value="@qSel" class="form-control" placeholder="Código, tour, cliente o correo..." />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold">Fecha específica</label>
+                    <input name="fecha" type="date" value="@(fechaSel?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-semibold">Estado</label>
+                    <select name="estado" class="form-select">
+                        <option value="">Todos</option>
+                        <option value="0" selected="@(estadoSel == 0)">Pendiente</option>
+                        <option value="1" selected="@(estadoSel == 1)">Confirmada</option>
+                        <option value="2" selected="@(estadoSel == 2)">Cancelada</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-dark flex-grow-1">Filtrar</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="panel-card">
+            <div class="px-3 py-2 bg-light border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="small fw-bold">
+                    @if (fechaSel.HasValue)
+                    {
+                        <i class="bi bi-calendar-event-fill text-success me-1"></i>
+                        <span>Reservas del @fechaSel.Value.ToString("yyyy-MM-dd") (@Model.Count)</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-collection-fill text-dark me-1"></i>
+                        <span>Todas las reservas (@Model.Count)</span>
+                    }
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <a asp-action="ExportarReservasExcel" asp-route-estado="@estadoSel" asp-route-q="@qSel" asp-route-fecha="@(fechaSel?.ToString("yyyy-MM-dd"))"
+                       class="btn btn-sm btn-outline-success py-0 px-2" style="min-height:28px" title="Descargar en Excel con diseño y colores de marca">
+                        <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+                    </a>
+                    <a asp-action="ExportarReservasWord" asp-route-estado="@estadoSel" asp-route-q="@qSel" asp-route-fecha="@(fechaSel?.ToString("yyyy-MM-dd"))"
+                       class="btn btn-sm btn-outline-primary py-0 px-2" style="min-height:28px" title="Descargar en Word con colores de marca">
+                        <i class="bi bi-file-earmark-word-fill me-1"></i>Word
+                    </a>
+                    <a asp-action="ExportarReservasPdf" asp-route-estado="@estadoSel" asp-route-q="@qSel" asp-route-fecha="@(fechaSel?.ToString("yyyy-MM-dd"))"
+                       target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2" style="min-height:28px" title="Abrir reporte ejecutivo en PDF">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+                    </a>
+                    @if (fechaSel.HasValue || estadoSel.HasValue || !string.IsNullOrWhiteSpace(qSel))
+                    {
+                        <a asp-action="Reservas" asp-route-anio="@anio" asp-route-mes="@mes" class="btn btn-sm btn-outline-secondary py-0 px-2" style="min-height:28px">
+                            <i class="bi bi-x-circle me-1"></i>Mostrar todas
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Tour / Código</th><th>Fecha y Hora</th><th>Cliente</th><th>Pax</th><th>Total / Pago</th><th>Estado</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">@r.TourTitulo</div>
+                                    <div class="small text-muted"><span class="fw-semibold text-success">@r.CodigoReserva</span>@(string.IsNullOrWhiteSpace(r.TourZona) ? "" : $" · {r.TourZona}")</div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <div class="fw-semibold">@r.FechaTour.ToString("yyyy-MM-dd")</div>
+                                    <small class="text-muted"><i class="bi bi-clock me-1"></i>@r.HoraSalida</small>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@r.NombreCliente</div>
+                                    <div class="small text-muted">@r.Correo · @r.Telefono</div>
+                                </td>
+                                <td class="text-nowrap">@r.Adultos A / @r.Ninos N</td>
+                                <td class="fw-semibold text-nowrap">
+                                    <div>$@r.Total.ToString("N2") @r.Moneda</div>
+                                    @if (r.EstadoPago == 1)
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 mt-1" title="@r.MetodoPago @(r.ReferenciaPago ?? "")">
+                                            <i class="bi bi-receipt me-1"></i>Pagado · @(r.NumeroFactura ?? "FAC")
+                                        </span>
+                                    }
+                                    else if (r.Estado != 2 && puedeCambiarEstado)
+                                    {
+                                        <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 mt-1" style="min-height:24px;font-size:.72rem;"
+                                                data-bs-toggle="modal" data-bs-target="#pagoModal"
+                                                onclick="document.getElementById('pago-reserva-id').value='@r.Id';document.getElementById('pago-reserva-info').textContent='@r.CodigoReserva · $@r.Total.ToString("N2") @r.Moneda';">
+                                            <i class="bi bi-credit-card me-1"></i>Cobrar / Factura
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-muted border mt-1">Pago pendiente</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (r.Estado == 2)
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1" title="Las reservas canceladas no pueden reactivarse">
+                                            <i class="bi bi-lock-fill me-1"></i>Cancelada (definitiva)
+                                        </span>
+                                    }
+                                    else if (puedeCambiarEstado)
+                                    {
+                                        <form asp-action="CambiarEstado" method="post">
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <select name="estado" class="form-select form-select-sm"
+                                                    onchange="if(this.value==='2' && !confirm('¿Seguro que deseas cancelar esta reserva? Una vez cancelada no podrá volver a Pendiente ni Confirmada.')){ this.value='@r.Estado'; return; } this.form.submit()">
+                                                <option value="0" selected="@(r.Estado == 0)">Pendiente</option>
+                                                <option value="1" selected="@(r.Estado == 1)">Confirmada</option>
+                                                <option value="2">Cancelada</option>
+                                            </select>
+                                        </form>
+                                        <form asp-action="EnviarRecordatorio" method="post" class="mt-1">
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <button type="submit" class="btn btn-outline-primary btn-sm w-100 py-0 px-2" style="min-height:24px;font-size:.72rem;" title="Enviar recordatorio por correo al turista">
+                                                <i class="bi bi-bell me-1"></i>Recordar
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge @(r.Estado == 1 ? "bg-success" : "bg-warning text-dark")">@(r.Estado == 1 ? "Confirmada" : "Pendiente")</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    @(fechaSel.HasValue ? $"No hay reservas registradas para el {fechaSel.Value:yyyy-MM-dd}." : "No se encontraron reservas.")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Registrar Pago y Enviar Factura por Correo -->
+<div class="modal fade" id="pagoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="RegistrarPago" method="post" class="modal-content rounded-4 border-0 shadow">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="pago-reserva-id" name="id" />
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-receipt-cutoff text-success me-2"></i>Registrar Pago y Enviar Factura</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">Reserva: <strong id="pago-reserva-info"></strong>. Al confirmar se marcará como <strong>Pagado</strong>, se confirmará la reserva y se enviará la <strong>factura por correo</strong> al turista y a la agencia.</p>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Método de pago</label>
+                    <select name="metodoPago" class="form-select" required>
+                        <option value="SINPE Móvil">SINPE Móvil</option>
+                        <option value="Tarjeta">Tarjeta (Crédito / Débito)</option>
+                        <option value="Transferencia">Transferencia bancaria</option>
+                        <option value="Efectivo">Efectivo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small fw-semibold">Número de comprobante / referencia (opcional)</label>
+                    <input name="referenciaPago" class="form-control" placeholder="Ej. SINPE-89443915 o últimos 4 dígitos" />
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success"><i class="bi bi-envelope-check me-1"></i>Registrar Pago y Enviar Factura</button>
+            </div>
+        </form>
+    </div>
+</div>

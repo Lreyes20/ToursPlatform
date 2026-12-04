@@ -1,0 +1,200 @@
+@model HomePageVm
+@{
+    var esEn = Model.Idioma == "en";
+    var prefix = esEn ? "/en" : "";
+    var heroBg = !string.IsNullOrWhiteSpace(Model.Config.HeroImagenUrl)
+        ? Api.MediaUrl(Model.Config.HeroImagenUrl)
+        : "https://images.unsplash.com/photo-1518182170546-07661fd94144?auto=format&fit=crop&w=1920&q=85";
+
+    var hvRaw = Model.Config.HeroVideoUrl?.Trim();
+    var heroEsArchivo = !string.IsNullOrWhiteSpace(hvRaw) && (
+        hvRaw.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)
+        || hvRaw.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+        || hvRaw.EndsWith(".webm", StringComparison.OrdinalIgnoreCase)
+        || hvRaw.EndsWith(".mov", StringComparison.OrdinalIgnoreCase));
+    string? heroYtId = null;
+    if (!string.IsNullOrWhiteSpace(hvRaw) && !heroEsArchivo)
+    {
+        var mYt = System.Text.RegularExpressions.Regex.Match(hvRaw, @"(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})");
+        if (mYt.Success) heroYtId = mYt.Groups[1].Value;
+        else if (System.Text.RegularExpressions.Regex.IsMatch(hvRaw, @"^[A-Za-z0-9_-]{11}$")) heroYtId = hvRaw;
+    }
+}
+
+<section class="hero-modern py-5 overflow-hidden" style="background-image: linear-gradient(125deg, rgba(10, 34, 29, 0.78) 0%, rgba(14, 124, 102, 0.45) 55%, rgba(15, 23, 42, 0.72) 100%), url('@heroBg');">
+    @if (heroEsArchivo)
+    {
+        <video class="hero-video-bg" autoplay muted loop playsinline preload="metadata" data-autoplay-scroll poster="@heroBg">
+            <source src="@Api.MediaUrl(hvRaw)" />
+        </video>
+        <div class="hero-video-overlay"></div>
+    }
+    else if (!string.IsNullOrWhiteSpace(heroYtId))
+    {
+        <div class="hero-video-bg" data-autoplay-iframe="youtube"
+             data-embed="https://www.youtube-nocookie.com/embed/@heroYtId?enablejsapi=1&autoplay=1&mute=1&loop=1&playlist=@heroYtId&controls=0&showinfo=0&playsinline=1&rel=0">
+        </div>
+        <div class="hero-video-overlay"></div>
+    }
+    <div class="container py-4 position-relative" style="z-index:2;">
+        <div class="col-lg-9">
+            <span class="hero-badge mb-3">
+                <i class="bi bi-stars text-warning"></i>
+                @(esEn ? Model.Config.HeroBadgeEn : Model.Config.HeroBadgeEs)
+            </span>
+            <h1 class="hero-title mb-3">
+                @(esEn ? Model.Config.HeroTituloEn : Model.Config.HeroTituloEs)
+            </h1>
+            <p class="fs-5 text-white-50 mb-4 col-lg-9">
+                @(esEn ? Model.Config.EsloganEn : Model.Config.EsloganEs)
+            </p>
+
+            <form action="@prefix/tours" method="get" class="hero-search d-flex flex-column flex-sm-row gap-2 mb-4">
+                <div class="d-flex align-items-center flex-grow-1 px-2">
+                    <i class="bi bi-search text-muted fs-5 me-2"></i>
+                    <input name="q" class="form-control" placeholder="@(esEn ? "Search Arenal, wildlife, catamaran, waterfall..." : "Busca Arenal, fauna, catamarán, catarata...")" />
+                </div>
+                <button type="submit" class="btn btn-brand px-4">
+                    @(esEn ? "Explore Tours" : "Buscar Tours")
+                </button>
+            </form>
+
+            <div class="d-flex flex-wrap gap-4 small text-white-50">
+                <span><i class="bi bi-check-circle-fill text-warning me-1"></i>@(esEn ? "Instant confirmation" : "Confirmación inmediata")</span>
+                <span><i class="bi bi-check-circle-fill text-warning me-1"></i>@(esEn ? "Free 24h cancellation" : "Cancelación gratis 24h")</span>
+                <span><i class="bi bi-check-circle-fill text-warning me-1"></i>@(esEn ? "Route & Waze stops included" : "Rutas y paradas en Waze/Maps")</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5 my-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+            <span class="text-uppercase fw-bold small" style="color: var(--color-primario)">@(esEn ? "Curated Experiences" : "Experiencias Seleccionadas")</span>
+            <h2 class="h2 fw-bold mb-0">@(esEn ? "Most Popular Tours" : "Tours Más Populares")</h2>
+        </div>
+        <a href="@prefix/tours" class="btn btn-outline-dark btn-sm px-3">
+            @(esEn ? "View all tours" : "Ver todo el catálogo") <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var t in Model.Tours)
+        {
+            var horas = Math.Round(t.DuracionMinutos / 60.0, 1);
+            <div class="col-12 col-md-6 col-lg-3">
+                <article class="tour-card h-100 d-flex flex-column">
+                    <a href="@prefix/tours/@t.Slug" class="tour-card-media d-block text-decoration-none">
+                        @if (!string.IsNullOrWhiteSpace(t.ImagenPrincipalUrl))
+                        {
+                            <img src="@Api.MediaUrl(t.ImagenPrincipalUrl)" alt="@t.Titulo" loading="lazy" />
+                        }
+                        <span class="tour-pill">@t.Categoria</span>
+                        <span class="tour-duration"><i class="bi bi-clock me-1"></i>@horas h</span>
+                    </a>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                            <span><i class="bi bi-geo-alt-fill me-1" style="color:var(--color-primario)"></i>@t.Zona</span>
+                            <span class="fw-semibold text-dark"><i class="bi bi-star-fill text-warning me-1"></i>4.9</span>
+                        </div>
+                        <h3 class="h6 fw-bold mb-2">
+                            <a href="@prefix/tours/@t.Slug" class="text-decoration-none text-dark">@t.Titulo</a>
+                        </h3>
+                        <p class="small text-muted flex-grow-1 mb-3">@t.Resumen</p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <div>
+                                <span class="d-block small text-muted" style="font-size:0.72rem">@(esEn ? "From" : "Desde")</span>
+                                <span class="fw-bold fs-5" style="color: var(--color-primario)">$@t.PrecioAdulto.ToString("N0") <small class="fs-6 fw-normal text-muted">@t.Moneda</small></span>
+                            </div>
+                            <a href="@prefix/tours/@t.Slug" class="btn btn-brand btn-sm px-3">@(esEn ? "Book" : "Ver tour")</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="py-5" style="background-color: #f1f5f9;">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="text-uppercase fw-bold small" style="color: var(--color-primario)">@(esEn ? "Why Choose Us" : "¿Por qué viajar con nosotros?")</span>
+            <h2 class="h2 fw-bold">@(esEn ? "Designed for seamless road trips & tours" : "Pensado para viajeros y rutas sin estrés")</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="bi bi-map-fill"></i></div>
+                    <h3 class="h6 fw-bold">@(esEn ? "Smart Route Stops" : "Paradas Estratégicas")</h3>
+                    <p class="small text-muted mb-0">@(esEn ? "Viewpoints, restaurants and road conditions with 1-tap Waze & Google Maps links." : "Miradores, restaurantes y estado de caminos con enlaces directos a Waze y Google Maps.")</p>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                    <h3 class="h6 fw-bold">@(esEn ? "Instant Booking" : "Reserva en Tiempo Real")</h3>
+                    <p class="small text-muted mb-0">@(esEn ? "Live seat availability and immediate confirmation code straight to your inbox." : "Cupos validados en vivo y código único de confirmación al instante.")</p>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="bi bi-award-fill"></i></div>
+                    <h3 class="h6 fw-bold">@(esEn ? "Certified Local Guides" : "Guías Certificados")</h3>
+                    <p class="small text-muted mb-0">@(esEn ? "Bilingual naturalist guides passionate about wildlife, safety and local culture." : "Guías naturalistas bilingües enfocados en fauna, seguridad y cultura local.")</p>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon"><i class="bi bi-whatsapp"></i></div>
+                    <h3 class="h6 fw-bold">@(esEn ? "Live WhatsApp Support" : "Asistencia en Ruta")</h3>
+                    <p class="small text-muted mb-0">@(esEn ? "Real human assistance before and during your excursion whenever you need it." : "Soporte humano inmediato por WhatsApp antes y durante todo tu recorrido.")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (Model.Articulos.Any())
+{
+    <section class="container py-5">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="text-uppercase fw-bold small" style="color: var(--color-primario)">@(esEn ? "Travel Blog" : "Guías de Viaje")</span>
+                <h2 class="h3 fw-bold mb-0">@(esEn ? "Road Tips & Local Guides" : "Consejos de Ruta y Destinos")</h2>
+            </div>
+            <a href="@prefix/blog" class="text-decoration-none fw-semibold">@(esEn ? "All guides" : "Ver todas") →</a>
+        </div>
+        <div class="row g-4">
+            @foreach (var a in Model.Articulos.Take(2))
+            {
+                <div class="col-md-6">
+                    <article class="feature-card d-flex flex-column">
+                        <span class="small text-muted mb-1"><i class="bi bi-calendar3 me-1"></i>@a.FechaPublicacion.ToString("yyyy-MM-dd")</span>
+                        <h3 class="h5 fw-bold">@a.Titulo</h3>
+                        <p class="small text-muted flex-grow-1">@a.Extracto</p>
+                        <a href="@prefix/blog/@a.Slug" class="fw-semibold text-decoration-none" style="color:var(--color-primario)">
+                            @(esEn ? "Read article" : "Leer guía completa") →
+                        </a>
+                    </article>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<section class="container pb-4">
+    <div class="feature-card p-4 p-md-5 mb-4">
+        <span class="text-uppercase fw-bold small" style="color: var(--color-primario)">@(esEn ? "About Us" : "Sobre Nosotros")</span>
+        <h2 class="h3 fw-bold mt-1 mb-2">@(esEn ? Model.Config.SobreNosotrosTituloEn : Model.Config.SobreNosotrosTituloEs)</h2>
+        <p class="text-secondary mb-0">@(esEn ? Model.Config.SobreNosotrosTextoEn : Model.Config.SobreNosotrosTextoEs)</p>
+    </div>
+
+    <div class="cta-banner p-4 p-md-5 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2 class="h3 fw-bold mb-1">@(esEn ? "Need help planning your route?" : "¿Necesitas ayuda armando tu ruta?")</h2>
+            <p class="mb-0 text-white-50">@(esEn ? "Tell us your dates and we'll recommend the best tours and stops." : "Escríbenos por WhatsApp y te recomendamos los mejores tours y horarios.")</p>
+        </div>
+        <a href="@prefix/tours" class="btn btn-acento btn-lg px-4">@(esEn ? "See All Tours" : "Ver Todos los Tours")</a>
+    </div>
+</section>

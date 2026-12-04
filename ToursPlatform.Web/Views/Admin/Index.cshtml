@@ -1,0 +1,72 @@
+@model DashboardVm
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="small text-muted mb-1">Total Reservas</div>
+            <div class="fs-2 fw-bold">@Model.TotalReservas</div>
+            <div class="small text-warning fw-semibold">@Model.Pendientes pendiente(s)</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="small text-muted mb-1">Confirmadas</div>
+            <div class="fs-2 fw-bold text-success">@Model.Confirmadas</div>
+            <div class="small text-muted">@Model.Canceladas canceladas</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="small text-muted mb-1">Ingresos Confirmados</div>
+            <div class="fs-2 fw-bold" style="color:var(--admin-primary)">$@Model.IngresosConfirmados.ToString("N2")</div>
+            <div class="small text-muted">@Model.Moneda</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="small text-muted mb-1">Tours Activos / Staff</div>
+            <div class="fs-2 fw-bold">@Model.ToursActivos <span class="fs-6 text-muted fw-normal">/ @Model.TotalUsuarios usr</span></div>
+            <div class="small text-muted">Publicados en la web</div>
+        </div>
+    </div>
+</div>
+
+<div class="panel-card">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Últimas reservas recibidas</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="ExportarReservasExcel" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</a>
+            <a asp-action="ExportarReservasWord" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-word-fill me-1"></i>Word</a>
+            <a asp-action="ExportarReservasPdf" target="_blank" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</a>
+            <a asp-action="Reservas" class="btn btn-dark btn-sm">Ver todas</a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Tour / Código</th><th>Fecha Tour</th><th>Cliente</th><th>Pax</th><th>Total</th><th>Estado</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.UltimasReservas)
+                {
+                    var badge = r.Estado == 1 ? "success" : r.Estado == 2 ? "danger" : "warning text-dark";
+                    var txt = r.Estado == 1 ? "Confirmada" : r.Estado == 2 ? "Cancelada" : "Pendiente";
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@r.TourTitulo</div>
+                            <div class="small text-muted">@r.CodigoReserva</div>
+                        </td>
+                        <td>@r.FechaTour.ToString("yyyy-MM-dd") @r.HoraSalida</td>
+                        <td>@r.NombreCliente<div class="small text-muted">@r.Telefono</div></td>
+                        <td>@r.Adultos A / @r.Ninos N</td>
+                        <td class="fw-semibold">$@r.Total.ToString("N2") @r.Moneda</td>
+                        <td><span class="badge bg-@badge">@txt</span></td>
+                    </tr>
+                }
+                @if (!Model.UltimasReservas.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">Aún no hay reservas registradas.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
